@@ -1,6 +1,11 @@
 // scripts/backfill-team-stats.ts
-// Rodar com: npx tsx scripts/backfill-team-stats.ts
+// Rodar com: npx tsx scripts/backfill-team-stats.ts [--seasons-file <arquivo com um seasonId por linha>]
+//
+// ATENÇÃO: grava com createMany(skipDuplicates) — só INSERE o que falta, nunca atualiza. Para
+// recalcular uma temporada, apague antes os league_snapshots e match_team_stats dela (o bdb_ingest
+// faz isso com backup: `npm run futodds:reset-derived`). Sem --seasons-file, roda todas.
 
+import { readFileSync } from "node:fs";
 import { PrismaClient, Side } from "@prisma/client";
 import { calcularMediasLiga } from "../lib/analytics/medias";
 import { estimarPiLiga } from "../lib/analytics/zero-inflated";
@@ -14,7 +19,13 @@ async function main() {
   console.log("🚀 Iniciando processamento de backfill para MatchTeamStats e LeagueSnapshot...");
 
   // Buscar todas as competições e temporadas ativas
+  const fileIdx = process.argv.indexOf("--seasons-file");
+  const onlySeasons = fileIdx >= 0
+    ? readFileSync(process.argv[fileIdx + 1], "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+    : null;
+
   const seasons = await prisma.season.findMany({
+    where: onlySeasons ? { id: { in: onlySeasons } } : undefined,
     include: {
       competition: true,
     },

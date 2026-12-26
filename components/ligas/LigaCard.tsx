@@ -4,6 +4,8 @@ import Image from 'next/image'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Trophy, Lock } from 'lucide-react'
+import { SeloTemporada } from '@/components/ligas/SeloTemporada'
+import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
 
 interface LigaCardProps {
   nome: string
@@ -14,10 +16,11 @@ interface LigaCardProps {
   totalJogos: number
   tier: 'FREE' | 'VIP'
   disponivel: boolean
-  finalizada?: boolean
+  /** null = liga sem temporada corrente. */
+  estado: EstadoTemporada | null
 }
 
-export function LigaCard({ nome, slug, pais, logoUrl, temporada, totalJogos, tier, disponivel, finalizada }: LigaCardProps) {
+export function LigaCard({ nome, slug, pais, logoUrl, temporada, totalJogos, tier, disponivel, estado }: LigaCardProps) {
   const content = (
     <Card className="relative overflow-hidden group transition-all duration-200 hover:scale-[1.02] hover:border-primary cursor-pointer h-full">
       <CardContent className="p-6 flex flex-col h-full justify-between gap-4">
@@ -46,15 +49,11 @@ export function LigaCard({ nome, slug, pais, logoUrl, temporada, totalJogos, tie
           </p>
         </div>
 
-        <div className="pt-4 border-t border-border mt-auto flex items-center justify-between">
+        <div className="pt-4 border-t border-border mt-auto flex items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground font-medium">
             {totalJogos} jogos processados
           </p>
-          {finalizada && (
-            <Badge variant="outline" className="bg-red-500/10 hover:bg-red-500/10 text-red-400 border-red-500/30 text-[10px] uppercase font-semibold tracking-wider py-0.5 px-2">
-              Finalizada
-            </Badge>
-          )}
+          {estado && <SeloTemporada estado={estado} />}
         </div>
       </CardContent>
 

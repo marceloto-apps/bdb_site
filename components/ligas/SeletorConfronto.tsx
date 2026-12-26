@@ -7,12 +7,15 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Swords, Loader2, Calendar } from 'lucide-react'
+import { AvisoSemAgenda } from '@/components/ligas/AvisoSemAgenda'
 import { useProximasPartidas } from '@/lib/hooks/useProximasPartidas'
+import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
 
 import Image from 'next/image'
 
 export interface SeletorConfrontoProps {
   slug: string
+  estado: EstadoTemporada
   times: Array<{ id: string; name: string; shortName: string | null; logoUrl: string | null }>
   onConfrontoDefinido: (mandanteId: string, visitanteId: string, fixtureId?: string) => void
   onCalcular: () => void
@@ -21,12 +24,15 @@ export interface SeletorConfrontoProps {
 
 export function SeletorConfronto({
   slug,
+  estado,
   times,
   onConfrontoDefinido,
   onCalcular,
   isCalculando
 }: SeletorConfrontoProps) {
-  const { partidas, loading, error } = useProximasPartidas(slug, 2)
+  const encerrada = estado.tipo === 'ENCERRADA'
+  // Slug vazio não busca: temporada encerrada não tem próxima partida.
+  const { partidas, loading, error } = useProximasPartidas(encerrada ? '' : slug, 2)
   
   const [mandanteId, setMandanteId] = useState<string | null>(null)
   const [visitanteId, setVisitanteId] = useState<string | null>(null)
@@ -67,11 +73,13 @@ export function SeletorConfronto({
         <CardHeader className="pb-3 border-b bg-muted/20">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Calendar className="w-4 h-4" />
-            Próximas Partidas
+            {encerrada ? 'Temporada encerrada' : 'Próximas Partidas'}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0 flex-1 overflow-y-auto max-h-[260px]">
-          {loading ? (
+          {encerrada ? (
+            <AvisoSemAgenda estado={estado} />
+          ) : loading ? (
             <div className="p-4 space-y-4">
               {[1, 2, 3].map(i => (
                 <Skeleton key={i} className="h-16 w-full rounded-md" />
@@ -80,11 +88,7 @@ export function SeletorConfronto({
           ) : error ? (
             <div className="p-6 text-center text-sm text-destructive">{error}</div>
           ) : partidas.length === 0 ? (
-            <div className="p-8 text-center text-sm text-muted-foreground flex flex-col items-center justify-center h-full">
-              <Calendar className="w-8 h-8 mb-3 opacity-20" />
-              <p>Nenhuma partida agendada encontrada.</p>
-              <p className="text-xs mt-1">Utilize a seleção manual ao lado.</p>
-            </div>
+            <AvisoSemAgenda estado={estado} />
           ) : (
             <div className="divide-y">
               {partidas.map(p => (

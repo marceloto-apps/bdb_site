@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react'
 import { useLeagueFilters } from '@/lib/hooks/useLeagueFilters'
 import { SeletorConfronto } from '@/components/ligas/SeletorConfronto'
+import { SeloTemporada } from '@/components/ligas/SeloTemporada'
+import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
 import Image from 'next/image'
 import { SeletorModelo } from '@/components/ligas/SeletorModelo'
 import { SeletorLambda } from '@/components/ligas/SeletorLambda'
@@ -45,6 +47,7 @@ interface PartidaSerializada {
 
 interface DashboardLigaClientProps {
   liga: { id: string; name: string; slug: string; country: string | null; logoUrl: string | null; temporada: string }
+  estado: EstadoTemporada
   times: TimeOption[]
   mediasLiga: { muH: number; muA: number; varH: number; varA: number; totalJogos: number } | null
   maxRodada: number
@@ -55,6 +58,7 @@ interface DashboardLigaClientProps {
 
 export function DashboardLigaClient({
   liga,
+  estado,
   times,
   mediasLiga,
   maxRodada,
@@ -320,7 +324,10 @@ export function DashboardLigaClient({
           </div>
         )}
         <div>
-          <h1 className="text-2xl font-display font-bold">{liga.name}</h1>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl font-display font-bold">{liga.name}</h1>
+            <SeloTemporada estado={estado} />
+          </div>
           <p className="text-muted-foreground text-sm">
             Temporada {liga.temporada} · {totalJogos} jogos
             {mediasLiga && ` · μH = ${mediasLiga.muH.toFixed(2)} · μA = ${mediasLiga.muA.toFixed(2)}`}
@@ -331,6 +338,7 @@ export function DashboardLigaClient({
       {/* Seletor de Confronto */}
       <SeletorConfronto
         slug={liga.slug}
+        estado={estado}
         times={times}
         onConfrontoDefinido={(mandanteId, visitanteId) => {
           handleFiltrosChange({ homeTeamId: mandanteId, awayTeamId: visitanteId })

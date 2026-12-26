@@ -3,6 +3,8 @@ import { notFound, redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { calcularMediasLiga, construirDiagnosticoDispersao } from '@/lib/analytics'
 import { normalizarXg, SELECT_XG } from '@/lib/analytics/xg-jogo'
+import { estadoTemporada } from '@/lib/ligas/estado-temporada'
+import { buscarProximosJogos } from '@/lib/ligas/proximos-jogos'
 import { getSeasonDateFilter } from '@/lib/utils/season-filter'
 import { DashboardLigaClient } from './DashboardLigaClient'
 import { auth } from '@/auth'
@@ -134,6 +136,13 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     } : null
   }))
 
+  const proximos = await buscarProximosJogos([activeSeason.id])
+  const estado = estadoTemporada({
+    endDate: activeSeason.endDate,
+    jogosDisputados: partidas.length,
+    proximoJogo: proximos.get(activeSeason.id) ?? null,
+  })
+
   const ligaSerializada = {
     id: liga.id,
     name: liga.name,
@@ -164,6 +173,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     <div className="p-4 md:p-8">
       <DashboardLigaClient
         liga={ligaSerializada}
+        estado={estado}
         times={times}
         mediasLiga={mediasLiga}
         maxRodada={maxRodada}

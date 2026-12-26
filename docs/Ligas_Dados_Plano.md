@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 5 feitas (§5).** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5); a 6 espera o deploy.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -106,7 +106,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 3. Leitura unificada do xG — **feita** (§5.3) | site | colunas no `schema.prisma` (sem DDL); função única "xG do jogo": TheStatsAPI onde existe, FutOdds onde falta, com a origem no retorno; todos os pontos de leitura passam por ela (13 arquivos); nota na tela com fonte e data; aviso de data na aba Jogadores (D3) | xG na Premier ≥ 95% dos jogos; mesmos números em previsão, estatísticas e gráfico; consulta por fonte isolada continua possível | 1, 2 |
 | 4. Completar o resto da transição — **feita** (§5.4) | ingest | 1º tempo, `MatchStats` ausente e faltas onde estavam nulos; valores de 120 min e 0-0 falsos anulados; os 16 jogos parados resolvidos; rodada fica nula (a fonte não tem, §5.4) | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
 | 5. Derivadas — **feita** (§5.5) | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts`, em `bdb_ingest/src/lib/site-stats.ts` e na carga do Laboratório; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
-| 6. Fechamento de temporada | ingest + site | ingest marca a temporada encerrada (data de encerramento na `Season`; critério a definir na etapa: sem jogo aberto e sem agenda, ou rótulo de temporada nova na fonte); site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 32 ligas de ano civil já terminadas aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
+| 6. Fechamento de temporada — **feita, falta o deploy** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; 16 jogos visíveis em "Todos" | — |
 | 8. Temporada nova | site + ingest | lista de times pela agenda e pelo elenco da temporada, não pelos jogos disputados; só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
@@ -259,3 +259,36 @@ Médias de xG da liga no último jogo (mandante × visitante, temporada corrente
   Uruguai e Rússia têm as maiores diferenças).
 - Corrigir por fator de liga foi descartado: o fator varia entre temporadas (0,06 na mediana, 0,14 ou mais em um décimo das ligas).
 - Um aviso no Laboratório não está em nenhuma etapa.
+
+### 5.6 Etapa 6 (26/12/2026)
+
+**Correção ao plano:** o Flashscore publica a temporada inteira, e ela já está em `bdbs_fixture`; os 14 dias são o corte da rotina de
+agenda. Isso separa recesso (24 a 200 jogos futuros no calendário) de encerramento (nenhum). A etapa 8 pode usar o mesmo calendário.
+
+- **Marca:** `Season.endDate`, com a data do último jogo encerrado no banco; sem mudança de schema. Critério, medidas e comandos em
+  `bdb_ingest/docs/FUTODDS.md` §10.13. `isCurrent` não muda.
+- **Desfaz sozinha** quando aparece jogo da mesma temporada na agenda, no calendário ou já encerrado.
+
+| Temporadas correntes em 26/12/2026 (89) | Antes | Depois |
+| --- | ---: | ---: |
+| Marcadas como encerradas | 0 | 30 (29 ligas e a Copa do Mundo) |
+| Terminadas, esperando o prazo | — | 2 (Eliteserien e Bolívia) |
+| Em recesso | — | 23 |
+| Em andamento | — | 33 |
+| Não iniciada (Liga MX Clausura 2027) | — | 1 |
+
+**No site:**
+
+- `lib/ligas/estado-temporada.ts` é o único lugar que decide o estado; `lib/ligas/proximos-jogos.ts` busca o próximo jogo aberto.
+  Usados no cartão e na página da liga (`SeloTemporada`). `finishedSlugs` saiu do código.
+- Jogo aberto na agenda vale mais que a marca: o site volta a "Em andamento" sem esperar a rotina.
+- Encerrada: "Próximas Partidas" dá lugar ao aviso (`AvisoSemAgenda`), com a data do último jogo. Recesso: "Não há jogo agendado por
+  ora". Estatísticas, projeções e escolha de confronto continuam iguais.
+- "Finalizada" no mapa de valor, no Backtest e no bolão fala de partida, não de temporada: nada a mudar.
+
+**Fica para depois:**
+
+- Eliteserien e Bolívia aparecem "Em recesso" até a rotina marcá-las.
+- Ykkösliiga: faltam no banco os 2 jogos da repescagem (22 e 25/10/2026); a data mostrada é 17/10.
+- As temporadas antigas (não correntes) não foram marcadas; nenhuma tela lê.
+- Liga em andamento cujos jogos não têm rodada segue com a lista vazia (etapa 9).

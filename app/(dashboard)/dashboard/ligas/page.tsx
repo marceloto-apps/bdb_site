@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { LigaCard } from '@/components/ligas/LigaCard'
 import { BarChart3 } from 'lucide-react'
 import { auth } from '@/auth'
+import { estadoTemporada } from '@/lib/ligas/estado-temporada'
+import { buscarProximosJogos } from '@/lib/ligas/proximos-jogos'
 import { isLeagueFree, isLeagueAccessible, LEAGUE_ORDER_RANK } from '@/lib/auth/free-leagues'
 
 export const metadata: Metadata = {
@@ -45,8 +47,7 @@ export default async function LigasPage() {
     orderBy: { name: 'asc' }
   })
 
-  // Ligas Finalizadas (Ligas europeias reiniciando para temporada 2026/2027 em agosto)
-  const finishedSlugs: string[] = []
+  const proximos = await buscarProximosJogos(competicoes.flatMap(comp => comp.seasons.map(s => s.id)))
 
   // Mapear para o formato esperado pelo LigaCard (sem ocultar as ligas trancadas)
   const ligas = competicoes
@@ -55,7 +56,9 @@ export default async function LigasPage() {
       const totalJogos = season ? season._count.matches : 0
       const tier = isLeagueFree(comp.slug) ? 'FREE' : 'VIP'
       const disponivel = isLeagueAccessible(comp.slug, isVip)
-      const finalizada = finishedSlugs.includes(comp.slug)
+      const estado = season
+        ? estadoTemporada({ endDate: season.endDate, jogosDisputados: totalJogos, proximoJogo: proximos.get(season.id) ?? null })
+        : null
 
       return {
         nome: comp.name,
@@ -66,16 +69,17 @@ export default async function LigasPage() {
         totalJogos,
         tier: tier as 'FREE' | 'VIP',
         disponivel,
-        finalizada
+        estado
       }
     })
 
-  // Ordenar ligas: Ativas primeiro, finalizadas por último.
+  // Ordenar ligas: temporada encerrada por último.
   // Dentro de cada grupo: ordem por tamanho/relevância (LEAGUE_ORDER_RANK), e empate por nome alfabético.
   ligas.sort((a, b) => {
-    if (a.finalizada && !b.finalizada) return 1;
-    if (!a.finalizada && b.finalizada) return -1;
-    
+    const encerradaA = a.estado?.tipo === 'ENCERRADA'
+    const encerradaB = b.estado?.tipo === 'ENCERRADA'
+    if (encerradaA !== encerradaB) return encerradaA ? 1 : -1
+
     const rankA = LEAGUE_ORDER_RANK[a.slug] ?? 999;
     const rankB = LEAGUE_ORDER_RANK[b.slug] ?? 999;
 

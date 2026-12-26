@@ -15,7 +15,7 @@ vi.mock('../../app/(dashboard)/dashboard/ligas/[slug]/DashboardLigaClient', () =
 vi.mock('../../lib/prisma', () => ({
   prisma: {
     competition: { findUnique: vi.fn() },
-    match: { findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn() },
+    match: { findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn().mockResolvedValue([]) },
     team: { findUnique: vi.fn(), findMany: vi.fn() },
     playerMatchStats: { findMany: vi.fn() },
   },

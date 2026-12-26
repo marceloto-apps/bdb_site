@@ -1,0 +1,127 @@
+# Ligas — dados que faltam e plano em etapas (bdb_site + bdb_ingest)
+
+> Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
+> banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
+> Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
+
+## 1. Diagnóstico
+
+### 1.1 O que aconteceu
+
+A TheStatsAPI parou em 15/10/2026. A FutOdds fechou a lacuna (16/10 em diante) e roda no diário desde
+25/12. Pela regra "métricas diferentes não se misturam" (FUTODDS.md §7.1), parte do dado novo foi para
+colunas e tabelas novas que o site ainda não lê. O banco está completo; o site é que ficou para trás.
+
+### 1.2 O caso do print (Ipswich x Brentford, Premier League)
+
+- A temporada tem as 16 rodadas, todas com placar e estatística.
+- O site lê xG só de `MatchStats.homeXg/awayXg` (TheStatsAPI), preenchido até a rodada 6. Da rodada 7 em
+  diante o xG está em `homeXgFutodds/awayXgFutodds`, que não existe no `schema.prisma` do site.
+- `calcularMediasTimeXG` exige 4 jogos em casa e 4 fora **com xG** (`lib/analytics/medias.ts:110`).
+  O Ipswich tem 3 em casa com xG; o Brentford, 3 fora. A função lança erro.
+- A rota trata qualquer erro como "exige 4 jogos em casa e 4 fora" (`previsao/route.ts:359`), por isso a
+  mensagem diz 7/9 e 9/7 e mesmo assim recusa.
+- O gráfico "Evoluções por Partida" mostra 7 pontos porque, no contexto Casa/Fora, só entram os jogos do
+  time naquele mando (7 em casa, 7 fora). Não falta jogo; falta dizer isso na tela e oferecer "todos".
+
+### 1.3 Alcance (temporadas correntes, 88 ligas)
+
+| Medida | Valor |
+| --- | --- |
+| Times cuja previsão quebra hoje pela regra do xG | 577 de 1.468, em 42 ligas |
+| Ligas em que todos os times quebram | 25 (Premier, La Liga, Serie A, Bundesliga…) |
+| Times que ainda quebrariam lendo também o xG da FutOdds | 153, em 14 ligas (cobertura parcial da fonte) |
+| Jogos com as duas colunas de xG preenchidas | 0 (não há como comparar as escalas jogo a jogo) |
+| Média de xG total por jogo, Big 5: TheStatsAPI (270 jogos) × FutOdds (450 jogos) | 3,12 × 3,04 |
+
+### 1.4 O que falta, por dado
+
+| Dado | Situação no banco | Efeito no site | Onde corrigir |
+| --- | --- | --- | --- |
+| xG depois de 15/10 | em `homeXgFutodds/awayXgFutodds` (xG com pênalti; antes era npxG) | previsão quebra; médias e gráfico de xG param em 15/10; selo xG de Jogos do Dia | site (ler) + ingest (preencher a coluna nova nos jogos de ago–15/10) |
+| xG nas derivadas (`league_snapshots`, `match_team_stats`) | calculadas só com `homeXg` | Laboratório e Backtest sem xG depois de 15/10 | site (`scripts/backfill-team-stats.ts`) + ingest (`src/lib/site-stats.ts`, porte do mesmo código) |
+| Estatística de jogador por partida | `PlayerMatchStats` tem 0 de 5.331 jogos depois de 15/10 (decisão de não gravar, §10.7) | aba Jogadores congelada em 15/10, sem aviso | site (aviso; depois ler `player_form_snapshots`, 1,7 milhão de linhas) |
+| Passes, duelos, grandes chances | nulos em 100% dos jogos novos (a fonte não tem) | nenhum: os painéis de ligas não usam | — |
+| Faltas | nulas em 1.308 de 5.331 jogos novos | aba Escanteios/Cartões/Faltas parcial | ingest (conferir se a fonte tem) + site (mostrar n) |
+| Placar do 1º tempo | nulo em 5.094 de 11.212 jogos anteriores a 16/10; 0 depois | gols de 1º tempo com amostra pela metade | ingest (FutOdds preenche campo nulo, §7.1 regra 2) |
+| `MatchStats` ausente | 1.547 de 11.212 jogos anteriores a 16/10 | escanteios e cartões faltando nesses jogos | ingest (mesma regra) |
+| Rodada | nula em 768 jogos (MLS 307 de 538, Veikkausliiga 177 de 179, USL League One 272 de 279) | filtro de rodadas sem efeito; "Próximas Partidas" descarta jogo sem rodada | ingest (estimar) + site (não exigir rodada) |
+| Agenda | FutOdds até ~5,5 dias, Flashscore até 14 dias: 442 jogos futuros | "Próximas Partidas" vazia em liga em recesso ou encerrada (55 de 88); é o esperado, mas a tela não explica | site (sinalizar) |
+| Hora do jogo vinda do Flashscore | 15:00 UTC quer dizer "hora não informada" (262 jogos `fs_`) | site mostra 12:00 como se fosse a hora | ingest (marcar) + site (mostrar "a confirmar") |
+| Jogos parados em SCHEDULED no passado | 16 (África do Sul 7, League One 5…), todos `mt_` | ficam fora das contas e da agenda | ingest (a regra de 48 h só vale para `fo_`/`fs_`) |
+| Escudos | `teams.logoUrl` nulo nos 2.051 times; competição não tem coluna de logo | nenhum escudo no site | ingest (a FutOdds tem rota de escudo) + site |
+| Nome de time revisado | 266 sem revisão | nome cru da fonte | ingest (`identity:names`) |
+| Virada de temporada | a rotina cria a temporada nova com 3 jogos na agenda e tira a anterior de corrente | lista de times vazia e sem previsão por ~2 meses (Brasileirão 2027 em janeiro) | site + ingest |
+| Scheduler da VPS | PM2 não sobe no boot (causa da parada de 17/10) | um reinício da VPS repete a lacuna | ingest (pendente de sudo) |
+
+Saúde da rotina em 25–26/12: todos os jobs FUTODDS, ODDSP e FLASHSCORE concluídos; um `FPT_RECONCILE`
+falhou antes da correção já publicada.
+
+### 1.5 xG por fonte, liga a liga (conferido em 26/12/2026)
+
+A cobertura da FutOdds é binária por liga: ou quase todos os jogos têm xG, ou nenhum. Nas respostas cruas
+em cache (`bdb_ingest/temp/futodds/ended-stats`), o jogo da Premier League traz `xg`; os da 3. Liga, da
+Tchéquia, da Ucrânia e da National League não trazem o campo.
+
+| Grupo | Ligas | TheStatsAPI até 15/10 | FutOdds depois | Consequência |
+| --- | --- | --- | --- | --- |
+| As duas fontes cobrem | 23 | ≥ 80% | ≥ 80% | série contínua |
+| FutOdds cobre melhor | 31 (25 parciais + 6 que não tinham) | 0 a 79% | ≥ 80% | preencher o xG da FutOdds no passado **aumenta** a cobertura da temporada |
+| FutOdds não tem xG | 31 | 16 parciais (23 a 60%), 1 alta (Primera Nacional, 83%), 14 sem | 0% | sem xG depois de 15/10; previsão só com gols |
+| Temporada acabou antes de 16/10 | 3 | ≥ 88% | — | nada a fazer |
+
+Ligas sem xG na FutOdds: 3. Liga, 2. Liga (Áustria), Besta deild, Botola Pro, Challenge League, Chipre,
+Tchéquia, Irlanda 1ª Divisão, Israel, J2, K League 1 e 2, Liga Portugal 2, Malásia, Sérvia, National
+League, NB I, Noruega 1ª Divisão, Bulgária, Paraguai, Primera Nacional, Eslovênia, Rússia, Scottish
+Championship, Scottish League One, Superettan, Ucrânia, Uruguai, V.League 1, Veikkausliiga e Ykkösliiga.
+
+## 2. Decisões (respondidas pelo usuário em 26/12/2026)
+
+| # | Decisão | Resposta |
+| --- | --- | --- |
+| D1 | xG depois de 15/10 | As duas histórias ficam guardadas, cada uma na sua coluna, sem sobrescrever. A FutOdds segue depois de 15/10 e **uma fonte cobre a outra**: a leitura usa a TheStatsAPI onde existe e a FutOdds onde falta, e a consulta histórica por fonte continua possível. |
+| D2 | Time sem 4 jogos com xG | Não deveria faltar. Conferido: falta de verdade em 31 ligas (§1.5). Nelas a previsão segue só com gols, com aviso. Fica a pergunta ao suporte da FutOdds e a busca de outra fonte para essas ligas. |
+| D3 | Aba Jogadores | Adiada. Agora só o aviso da data do último dado. O estudo do que a FutOdds oferece para jogador fica para depois da transição. |
+| D4 | Gráfico de evolução | Aprovada: Casa/Fora como padrão, com rótulo e botão "Todos os jogos". |
+| D5 | xG nas derivadas | Aprovada: mesma regra da D1, com backup. |
+| D6 | Temporada nova | **Temporadas não se comunicam.** Liga recém-virada mostra só o descritivo da temporada nova até haver amostra. Exceção: torneios de turno tratados como temporadas separadas (Apertura/Clausura). Hoje é só a Liga MX (`SPLIT_SEASON_LEAGUES` no bdb_ingest); Colômbia e Paraguai já guardam o ano inteiro numa temporada só. |
+
+**Nome para temporada finalizada:** "Temporada encerrada". Estados do cartão da liga: "Em andamento",
+"Em recesso" (pausa dentro da temporada), "Temporada encerrada" e "Início em dd/mm" (temporada nova
+criada, ainda sem jogo disputado).
+
+## 3. Etapas (revistas em 26/12/2026)
+
+O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo" indica onde abrir o chat.
+
+| Etapa | Repo | Entrega | Aceite | Depende de |
+| --- | --- | --- | --- | --- |
+| 1. Destravar a previsão | site | falta de xG do time não derruba o cálculo (segue com gols, com aviso); mensagem de erro com o motivo real; testes | Ipswich x Brentford projeta; os 577 times projetam; testes verdes | — |
+| 2. xG da FutOdds no histórico | ingest | preencher `home/awayXgFutodds` (FT e 1º tempo) nos jogos que já existiam, das temporadas 23/24 e 2023 em diante, a partir do cache; só a coluna da FutOdds; relatório por liga comparando as duas fontes nos jogos que passam a ter as duas | cobertura por liga antes e depois; diferença média e dispersão entre as fontes; nenhuma coluna da TheStatsAPI alterada | — |
+| 3. Leitura unificada do xG | site | colunas no `schema.prisma` (sem DDL); função única "xG do jogo": TheStatsAPI onde existe, FutOdds onde falta, com a origem no retorno; todos os pontos de leitura passam por ela (13 arquivos); nota na tela com fonte e data; aviso de data na aba Jogadores (D3) | xG na Premier ≥ 95% dos jogos; mesmos números em previsão, estatísticas e gráfico; consulta por fonte isolada continua possível | 1, 2 |
+| 4. Completar o resto da transição | ingest | mesma ideia para os outros campos: 1º tempo (5.094 jogos), `MatchStats` ausente (1.547), faltas (1.308), rodada nula (768), os 16 jogos parados; a FutOdds só preenche campo nulo | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
+| 5. Derivadas | site + ingest | regra da etapa 3 em `scripts/backfill-team-stats.ts` e em `bdb_ingest/src/lib/site-stats.ts`; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
+| 6. Fechamento de temporada | ingest + site | ingest marca a temporada encerrada (data de encerramento na `Season`; critério a definir na etapa: sem jogo aberto e sem agenda, ou rótulo de temporada nova na fonte); site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 32 ligas de ano civil já terminadas aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
+| 7. Tela do confronto | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; 16 jogos visíveis em "Todos" | — |
+| 8. Temporada nova | site + ingest | lista de times pela agenda e pelo elenco da temporada, não pelos jogos disputados; só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
+| 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
+| 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
+| 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
+
+Fora deste plano, para depois: estudo do que a FutOdds oferece para jogador (D3) e fonte de xG para as 31
+ligas sem cobertura (D2).
+
+As etapas 1, 2, 4, 7, 10 e 11 não dependem umas das outras.
+
+## 4. Prompts para abrir cada chat
+
+Cada prompt diz em qual pasta o chat deve ser aberto: `c:\Users\MASTER\OneDrive\Projetos\Gits\bdb_site` ou `c:\Users\MASTER\OneDrive\Projetos\Gits\bdb_ingest`. Ao fim de cada
+etapa, depois de aprovada, o chat entrega o prompt da etapa seguinte, já com a pasta indicada.
+
+- **Etapa 1 — abrir na pasta `bdb_site`:** "Leia docs/Ligas_Dados_Plano.md. Execute a etapa 1: em `/api/ligas/[slug]/previsao`, time sem 4 jogos com xG por mando deve projetar só com gols, com aviso, e o `catch` deve informar o motivo real. Reproduza com Ipswich x Brentford na Premier League, escreva os testes e me mostre o antes e depois."
+- **Etapa 2 — abrir na pasta `bdb_ingest`:** "Leia ../bdb_site/docs/Ligas_Dados_Plano.md (§1.5 e decisão D1) e docs/FUTODDS.md §7 e §10.4. Execute a etapa 2: preencher `homeXgFutodds/awayXgFutodds` e as de 1º tempo nos jogos já existentes desde 23/24 e 2023, a partir do cache, só nessas colunas, em simulação antes de gravar, e gerar o relatório de comparação com `homeXg` por liga."
+- **Etapa 3 — abrir na pasta `bdb_site`:** "Leia docs/Ligas_Dados_Plano.md e o relatório da etapa 2. Execute a etapa 3: leitura unificada do xG por uma função única, conforme a decisão D1, e o aviso de data na aba Jogadores."
+- **Etapa 4 — abrir na pasta `bdb_ingest`:** "Execute a etapa 4 de ../bdb_site/docs/Ligas_Dados_Plano.md: completar 1º tempo, `MatchStats`, faltas e rodada onde estão nulos e resolver os 16 jogos parados, sem sobrescrever a TheStatsAPI."
+- **Etapa 5 — abrir na pasta `bdb_site`; a segunda parte, na `bdb_ingest`:** "Execute a etapa 5 de docs/Ligas_Dados_Plano.md: aplicar a regra de xG da etapa 3 em `scripts/backfill-team-stats.ts` e no porte `bdb_ingest/src/lib/site-stats.ts`, e recalcular com backup."
+- **Etapa 6 — abrir na pasta `bdb_ingest`; a segunda parte, na `bdb_site`:** "Execute a etapa 6 de docs/Ligas_Dados_Plano.md: fechamento de temporada. Comece propondo o critério de encerramento e a coluna na `Season`; depois o selo 'Temporada encerrada' no site."
+- **Etapa 7 — pasta `bdb_site`; etapa 8 — `bdb_site`, depois `bdb_ingest`; etapa 9 — `bdb_ingest`, depois `bdb_site`; etapa 10 — `bdb_ingest`, depois `bdb_site`; etapa 11 — `bdb_ingest`:** "Execute a etapa N de docs/Ligas_Dados_Plano.md" (no bdb_ingest o caminho é ../bdb_site/docs/Ligas_Dados_Plano.md).

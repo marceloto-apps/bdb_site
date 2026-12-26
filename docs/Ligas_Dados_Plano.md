@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 4 feitas (§5).** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 5 feitas (§5).** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -105,7 +105,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 2. xG da FutOdds no histórico — **feita** (`0f57774` no bdb_ingest) | ingest | preencher `home/awayXgFutodds` (FT e 1º tempo) nos jogos que já existiam, das temporadas 23/24 e 2023 em diante, a partir do cache; só a coluna da FutOdds; relatório por liga comparando as duas fontes nos jogos que passam a ter as duas | cobertura por liga antes e depois; diferença média e dispersão entre as fontes; nenhuma coluna da TheStatsAPI alterada | — |
 | 3. Leitura unificada do xG — **feita** (§5.3) | site | colunas no `schema.prisma` (sem DDL); função única "xG do jogo": TheStatsAPI onde existe, FutOdds onde falta, com a origem no retorno; todos os pontos de leitura passam por ela (13 arquivos); nota na tela com fonte e data; aviso de data na aba Jogadores (D3) | xG na Premier ≥ 95% dos jogos; mesmos números em previsão, estatísticas e gráfico; consulta por fonte isolada continua possível | 1, 2 |
 | 4. Completar o resto da transição — **feita** (§5.4) | ingest | 1º tempo, `MatchStats` ausente e faltas onde estavam nulos; valores de 120 min e 0-0 falsos anulados; os 16 jogos parados resolvidos; rodada fica nula (a fonte não tem, §5.4) | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
-| 5. Derivadas | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts` e em `bdb_ingest/src/lib/site-stats.ts`; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
+| 5. Derivadas — **feita** (§5.5) | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts`, em `bdb_ingest/src/lib/site-stats.ts` e na carga do Laboratório; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
 | 6. Fechamento de temporada | ingest + site | ingest marca a temporada encerrada (data de encerramento na `Season`; critério a definir na etapa: sem jogo aberto e sem agenda, ou rótulo de temporada nova na fonte); site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 32 ligas de ano civil já terminadas aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; 16 jogos visíveis em "Todos" | — |
 | 8. Temporada nova | site + ingest | lista de times pela agenda e pelo elenco da temporada, não pelos jogos disputados; só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
@@ -182,8 +182,7 @@ porque o 0 e 0 contava.
 
 Allsvenskan (19), Primera División Apertura (6), Primera A (3), Brasileirão B (1) e Superettan (1) mudaram menos de 0,07.
 
-**Até a etapa 5:** Laboratório e Backtest seguem com `league_snapshots` e `match_team_stats` antigas: só TheStatsAPI,
-sem xG depois de 15/10 e com o 0 e 0 contado como real. Os números deles não batem com os das páginas de liga.
+O Backtest e o Laboratório só passaram a seguir esta regra na etapa 5 (§5.5).
 
 **Decidido pelo usuário em 26/12/2026, depois do relatório:**
 
@@ -216,4 +215,47 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.11; tabela por liga em `bdb_ingest/
 
 - 276 temporadas a recalcular, com o motivo: `bdb_ingest/docs/FUTODDS-temporadas-recalcular.csv`.
 - As derivadas usam chutes totais, e a FutOdds conta menos que a TheStatsAPI em ligas menores (Uruguai 2026: 16,9 × 24,2 por jogo;
-  K League 1 2026: 16,1 × 23,4). Chutes no alvo, escanteios e cartões são próximos. Decidir como tratar.
+  K League 1 2026: 16,1 × 23,4). Chutes no alvo, escanteios e cartões são próximos. Decidido na §5.5: fica como está.
+
+### 5.5 Etapa 5 (26/12/2026)
+
+**Correção ao plano:** só o Backtest lê `league_snapshots` e `match_team_stats`. O Laboratório lê `MatchStats` direto, no job
+`laboratorio-build` do bdb_ingest, que roda todo dia às 09:30. A regra de xG foi aplicada nos dois caminhos.
+
+| 276 temporadas | Antes | Depois |
+| --- | ---: | ---: |
+| `league_snapshots` | 54.238 | 65.673 |
+| — com xG da liga | 37.040 | 59.239 |
+| `match_team_stats` | 510.230 | 618.680 |
+| — com xG do time | 387.375 | 562.193 |
+
+As linhas a mais são quase todas de 45 temporadas da lista que nunca tinham tido derivadas. Outras 12 temporadas com 20 jogos ou
+mais, fora da lista, continuam sem.
+
+Médias de xG da liga no último jogo (mandante × visitante, temporada corrente):
+
+| Liga | Antes | Depois |
+| --- | --- | --- |
+| Premier League | 1,56 × 1,43 | 1,68 × 1,34 |
+| Liga Profesional (Argentina) | 0,59 × 0,45 | 1,25 × 0,97 |
+| K League 1 | 0,79 × 0,69 | 1,37 × 1,19 |
+| Irlanda 1ª Divisão | 0,91 × 0,64 | 1,57 × 1,10 |
+
+- **Backtest depois de 15/10:** nas 54 ligas correntes em que a FutOdds publica xG, 37.113 de 37.115 linhas de time têm xG.
+- **Código:** `lib/ferramentas/backtest/backfill-logic.ts` ganhou `derivadasDaTemporada` (o cálculo saiu do script e agora tem teste) e só
+  aceita partida que passou por `normalizarXg`. Mudou lá, muda em `bdb_ingest/src/lib/site-stats.ts` e `src/lib/xg-jogo.ts`.
+- **Conferência:** os dois códigos deram o mesmo resultado em 799.997 linhas simuladas e em 200 jogos já gravados na produção, com 0 e 0,
+  só FutOdds e prorrogação (fora o rho, que na rotina é o da temporada até a data). Nenhuma linha duplicada; nenhuma temporada fora da
+  lista mudou.
+- **Voltar atrás:** backup e comando em `bdb_ingest/docs/FUTODDS.md` §10.12.
+
+**Chutes totais — decidido pelo usuário em 26/12/2026: ficam como estão.** Partidas das duas fontes entram na mesma média.
+
+- Nenhuma tela nem cálculo do site lê `match_team_stats.avgShots`; o Backtest usa só gols e xG.
+- Quem sente é o Laboratório: chutes a favor e contra, % de chutes no alvo e conversão.
+- Nas médias da temporada, 22% das linhas misturam as fontes. Em relação à média só da TheStatsAPI, o desvio mediano é de −1,5% e
+  passa de −13% em um décimo delas.
+- Em 20 das 70 ligas correntes com as duas fontes, a FutOdds conta pelo menos 15% menos por jogo (Ucrânia, África do Sul, China,
+  Uruguai e Rússia têm as maiores diferenças).
+- Corrigir por fator de liga foi descartado: o fator varia entre temporadas (0,06 na mediana, 0,14 ou mais em um décimo das ligas).
+- Um aviso no Laboratório não está em nenhuma etapa.

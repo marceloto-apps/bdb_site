@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5); a 6 espera o deploy.** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5); rotina da 6 na VPS; o site espera a `main`.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -106,7 +106,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 3. Leitura unificada do xG — **feita** (§5.3) | site | colunas no `schema.prisma` (sem DDL); função única "xG do jogo": TheStatsAPI onde existe, FutOdds onde falta, com a origem no retorno; todos os pontos de leitura passam por ela (13 arquivos); nota na tela com fonte e data; aviso de data na aba Jogadores (D3) | xG na Premier ≥ 95% dos jogos; mesmos números em previsão, estatísticas e gráfico; consulta por fonte isolada continua possível | 1, 2 |
 | 4. Completar o resto da transição — **feita** (§5.4) | ingest | 1º tempo, `MatchStats` ausente e faltas onde estavam nulos; valores de 120 min e 0-0 falsos anulados; os 16 jogos parados resolvidos; rodada fica nula (a fonte não tem, §5.4) | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
 | 5. Derivadas — **feita** (§5.5) | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts`, em `bdb_ingest/src/lib/site-stats.ts` e na carga do Laboratório; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
-| 6. Fechamento de temporada — **feita, falta o deploy** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
+| 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; 16 jogos visíveis em "Todos" | — |
 | 8. Temporada nova | site + ingest | lista de times pela agenda e pelo elenco da temporada, não pelos jogos disputados; só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
@@ -285,6 +285,9 @@ agenda. Isso separa recesso (24 a 200 jogos futuros no calendário) de encerrame
 - Encerrada: "Próximas Partidas" dá lugar ao aviso (`AvisoSemAgenda`), com a data do último jogo. Recesso: "Não há jogo agendado por
   ora". Estatísticas, projeções e escolha de confronto continuam iguais.
 - "Finalizada" no mapa de valor, no Backtest e no bolão fala de partida, não de temporada: nada a mudar.
+
+**Publicação:** rotina na VPS desde 26/12/2026 (`7e9f619`). O site só vai ao ar quando o branch entrar na `main`, que ainda não tem
+as etapas 1, 3, 5 e 6.
 
 **Fica para depois:**
 

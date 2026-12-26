@@ -32,6 +32,7 @@ interface PartidaSerializada {
   ftag: number
   homeTeamName?: string
   awayTeamName?: string
+  torneio?: string
   stats?: PartidaStats | null
 }
 
@@ -75,7 +76,7 @@ export function PainelEvolucao({
         
         const isHome = match.homeTeamId === (isHomeTeam ? homeTeamId : awayTeamId)
         const adv = (isHome ? match.awayTeamName : match.homeTeamName) || 'Adversário'
-        const quando = `${isHome ? 'em casa' : 'fora'} · ${match.round ? `Rodada ${match.round} · ` : ''}${diaMes(match.utcDate)}`
+        const quando = `${isHome ? 'em casa' : 'fora'} · ${match.torneio ? `${match.torneio} · ` : ''}${match.round ? `Rodada ${match.round} · ` : ''}${diaMes(match.utcDate)}`
         
         let marcados = null
         let sofridos = null

@@ -7,12 +7,12 @@
  */
 
 /**
- * Retorna a data de início da temporada com base no campo `year`.
- * Para o futebol brasileiro, a temporada começa em janeiro do ano indicado.
+ * 1º de janeiro do ano em que a temporada começa: "2027" e "27/28" dão 2027.
+ * É uma trava a mais, não o corte da temporada (isso é o `seasonId`).
  */
 export function getSeasonStartDate(seasonYear: string): Date {
-  const year = parseInt(seasonYear, 10)
-  return new Date(Date.UTC(year, 0, 1)) // 1 de janeiro do ano
+  const ano = parseInt(seasonYear, 10)
+  return new Date(Date.UTC(ano < 100 ? 2000 + ano : ano, 0, 1))
 }
 
 /**

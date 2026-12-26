@@ -5,7 +5,10 @@ import { calcularMediasLiga, construirDiagnosticoDispersao } from '@/lib/analyti
 import { normalizarXg, SELECT_XG } from '@/lib/analytics/xg-jogo'
 import { estadoTemporada } from '@/lib/ligas/estado-temporada'
 import { buscarProximosJogos } from '@/lib/ligas/proximos-jogos'
-import { getSeasonDateFilter } from '@/lib/utils/season-filter'
+import { MIN_JOGOS_LIGA } from '@/lib/ligas/base-numeros'
+import { escopoDaTemporada } from '@/lib/ligas/escopo-temporada'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
+import { buscarTimesDaTemporada } from '@/lib/ligas/times-temporada'
 import { DashboardLigaClient } from './DashboardLigaClient'
 import { auth } from '@/auth'
 
@@ -38,14 +41,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
   const liga = await prisma.competition.findUnique({
     where: { slug },
     include: {
-      seasons: {
-        where: { isCurrent: true },
-        include: {
-          teamSeasons: {
-            include: { team: { select: { id: true, name: true, shortName: true, logoUrl: true } } }
-          }
-        }
-      }
+      seasons: TEMPORADA_CORRENTE
     }
   })
 
@@ -61,14 +57,14 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     )
   }
 
-  // Buscar partidas finalizadas da temporada ATUAL (filtro por ano)
+  // Partidas finalizadas da temporada atual; na Liga MX, também as do torneio anterior (base)
+  const { where: temporadas, base } = await escopoDaTemporada(slug, activeSeason)
   const partidasDoBanco = await prisma.match.findMany({
     where: {
-      seasonId: activeSeason.id,
+      ...temporadas,
       status: 'FINISHED',
       fthg: { not: null },
       ftag: { not: null },
-      utcDate: getSeasonDateFilter(activeSeason.year),
     },
     include: {
       homeTeam: { select: { id: true, name: true, shortName: true } },
@@ -90,24 +86,16 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
   // xG resolvido na carga: daqui em diante cada partida tem o de uma fonte só
   const partidas = partidasDoBanco.map(p => normalizarXg(p))
 
+  // O cabeçalho e o estado são da temporada atual, sem a base
+  const daTemporada = base ? partidas.filter(p => p.seasonId !== base.seasonId) : partidas
+
   // Calcular médias da liga server-side
-  const jogosParaCalculo = partidas.map(p => ({ fthg: p.fthg!, ftag: p.ftag! }))
-  const mediasLiga = jogosParaCalculo.length >= 20
+  const jogosParaCalculo = daTemporada.map(p => ({ fthg: p.fthg!, ftag: p.ftag! }))
+  const mediasLiga = jogosParaCalculo.length >= MIN_JOGOS_LIGA
     ? calcularMediasLiga(jogosParaCalculo as any)
     : null
 
-  // Montar lista de times a partir das partidas da temporada atual
-  // (não usar teamSeasons pois pode conter times de temporadas anteriores)
-  const timesMap = new Map<string, { id: string; name: string; shortName: string | null; logoUrl: string | null }>()
-  partidas.forEach(p => {
-    if (!timesMap.has(p.homeTeam.id)) {
-      timesMap.set(p.homeTeam.id, { id: p.homeTeam.id, name: p.homeTeam.name, shortName: p.homeTeam.shortName, logoUrl: null })
-    }
-    if (!timesMap.has(p.awayTeam.id)) {
-      timesMap.set(p.awayTeam.id, { id: p.awayTeam.id, name: p.awayTeam.name, shortName: p.awayTeam.shortName, logoUrl: null })
-    }
-  })
-  const times = Array.from(timesMap.values()).sort((a, b) => a.name.localeCompare(b.name))
+  const times = await buscarTimesDaTemporada(activeSeason)
 
   // Calcular rodada máxima
   const maxRodada = Math.max(...partidas.map(p => p.round ?? 0), 1)
@@ -123,6 +111,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     ftag: p.ftag!,
     homeTeamName: p.homeTeam.name,
     awayTeamName: p.awayTeam.name,
+    ...(base ? { torneio: p.seasonId === base.seasonId ? base.torneio : base.torneioAtual } : {}),
     stats: p.stats ? {
       homeXg: p.stats.homeXg ?? null,
       awayXg: p.stats.awayXg ?? null,
@@ -139,7 +128,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
   const proximos = await buscarProximosJogos([activeSeason.id])
   const estado = estadoTemporada({
     endDate: activeSeason.endDate,
-    jogosDisputados: partidas.length,
+    jogosDisputados: daTemporada.length,
     proximoJogo: proximos.get(activeSeason.id) ?? null,
   })
 
@@ -164,7 +153,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
       homeXg: p.stats?.homeXg ?? null,
       awayXg: p.stats?.awayXg ?? null,
     }))
-    dispersao = construirDiagnosticoDispersao(jogosDispersao)
+    if (jogosDispersao.length >= MIN_JOGOS_LIGA) dispersao = construirDiagnosticoDispersao(jogosDispersao)
   } catch (err) {
     console.error('[dispersao page] Erro silencioso ao calcular diagnóstico:', err)
   }
@@ -177,7 +166,8 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
         times={times}
         mediasLiga={mediasLiga}
         maxRodada={maxRodada}
-        totalJogos={partidas.length}
+        totalJogos={daTemporada.length}
+        base={base}
         partidasIniciais={partidasIniciais}
         dispersao={dispersao}
       />

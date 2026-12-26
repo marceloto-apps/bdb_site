@@ -29,6 +29,11 @@ describe('eixoEvolucao', () => {
     }
   })
 
+  it('dois torneios na página (Liga MX): sempre a data, porque as rodadas se repetem', () => {
+    const doApertura = { ...jogo(3, 1), torneio: 'Apertura 2026' }
+    expect(eixoEvolucao([doApertura], [doApertura]).pontos[0].mandante).toBe('01/10')
+  })
+
   it('a data é a de São Paulo', () => {
     expect(eixoEvolucao([{ round: null, utcDate: '2026-10-12T01:30:00.000Z' }], []).pontos[0].mandante).toBe('11/10')
   })

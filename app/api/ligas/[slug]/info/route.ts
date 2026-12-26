@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/auth'
 import { calcularMediasLiga } from '@/lib/analytics'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
+import { buscarTimesDaTemporada } from '@/lib/ligas/times-temporada'
 import { getSeasonDateFilter } from '@/lib/utils/season-filter'
 
 export async function GET(
@@ -32,9 +34,7 @@ export async function GET(
     const competition = await prisma.competition.findUnique({
       where: { slug },
       include: {
-        seasons: {
-          where: { isCurrent: true },
-        },
+        seasons: TEMPORADA_CORRENTE,
       },
     })
 
@@ -53,10 +53,7 @@ export async function GET(
       )
     }
 
-    // Contar total de times da temporada ativa
-    const totalTimes = await prisma.teamSeason.count({
-      where: { seasonId: activeSeason.id },
-    })
+    const totalTimes = (await buscarTimesDaTemporada(activeSeason)).length
 
     // Buscar todas as partidas finalizadas da temporada ativa
     const matches = await prisma.match.findMany({

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 import { nomeExibicao } from '@/lib/utils/team-name'
 
 const querySchema = z.object({
@@ -28,7 +29,8 @@ export async function GET(
 
     // Buscar a liga para garantir que existe
     const competition = await prisma.competition.findUnique({
-      where: { slug }
+      where: { slug },
+      include: { seasons: TEMPORADA_CORRENTE }
     })
 
     if (!competition) {
@@ -42,10 +44,7 @@ export async function GET(
     const now = new Date()
     const agendadas = await prisma.match.findMany({
       where: {
-        season: {
-          competition: { slug },
-          isCurrent: true
-        },
+        seasonId: { in: competition.seasons.map(s => s.id) },
         status: 'SCHEDULED',
         round: { not: null },
         utcDate: { gte: now }

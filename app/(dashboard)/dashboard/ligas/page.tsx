@@ -5,6 +5,7 @@ import { BarChart3 } from 'lucide-react'
 import { auth } from '@/auth'
 import { estadoTemporada } from '@/lib/ligas/estado-temporada'
 import { buscarProximosJogos } from '@/lib/ligas/proximos-jogos'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 import { isLeagueFree, isLeagueAccessible, LEAGUE_ORDER_RANK } from '@/lib/auth/free-leagues'
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export default async function LigasPage() {
     },
     include: {
       seasons: {
-        where: { isCurrent: true },
+        ...TEMPORADA_CORRENTE,
         include: {
           _count: {
             select: {

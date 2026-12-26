@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/auth'
 import { previsaoQuerySchema } from '@/lib/validations/liga'
-import { getSeasonDateFilter } from '@/lib/utils/season-filter'
+import { escopoDaTemporada } from '@/lib/ligas/escopo-temporada'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 import { buildTeamMatchStats } from '@/lib/analytics/estatisticas-builder'
 import { normalizarXg, notaFontesXg } from '@/lib/analytics/xg-jogo'
 import { construirAmostraTime, temFiltroAtivo } from '@/lib/analytics/amostra'
@@ -46,9 +47,7 @@ export async function GET(
     const competition = await prisma.competition.findUnique({
       where: { slug },
       include: {
-        seasons: {
-          where: { isCurrent: true },
-        },
+        seasons: TEMPORADA_CORRENTE,
       },
     })
 
@@ -70,14 +69,14 @@ export async function GET(
 
     const targetOddsType = query.profitOddsType === 'opening' ? 'PREMATCH_OPENING' : 'PREMATCH_CLOSING'
 
-    // Buscar TODOS os jogos finalizados da temporada atual onde um dos times participou
+    // Jogos finalizados da temporada atual (na Liga MX, também do torneio anterior) com um dos times
+    const escopo = await escopoDaTemporada(slug, activeSeason)
     const todosOsJogos = await prisma.match.findMany({
       where: {
-        seasonId: activeSeason.id,
+        ...escopo.where,
         status: 'FINISHED',
         fthg: { not: null },
         ftag: { not: null },
-        utcDate: getSeasonDateFilter(activeSeason.year),
         OR: [
           { homeTeamId: query.homeTeamId },
           { awayTeamId: query.homeTeamId },

@@ -3,7 +3,9 @@ import { prisma } from '@/lib/prisma'
 import { auth } from '@/auth'
 import { previsaoQuerySchema } from '@/lib/validations/liga'
 import { FAIXAS_ODDS_PADRAO } from '@/types/liga'
-import { getSeasonDateFilter } from '@/lib/utils/season-filter'
+import { escopoDaTemporada } from '@/lib/ligas/escopo-temporada'
+import { MIN_JOGOS_LIGA, motivoPoucosJogos } from '@/lib/ligas/base-numeros'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 import {
   calcularMediasLiga,
   calcularMediasTime,
@@ -75,9 +77,7 @@ export async function GET(
     const competition = await prisma.competition.findUnique({
       where: { slug },
       include: {
-        seasons: {
-          where: { isCurrent: true },
-        },
+        seasons: TEMPORADA_CORRENTE,
       },
     })
 
@@ -91,8 +91,10 @@ export async function GET(
     }
 
     // Buscar odds para o PRÓXIMO confronto agendado para ter a data de referência
+    // Só da temporada corrente: um adiado de outra temporada não pode virar a data de referência
     const confronto = await prisma.match.findFirst({
       where: {
+        seasonId: activeSeason.id,
         homeTeamId: query.homeTeamId,
         awayTeamId: query.awayTeamId,
         status: { in: ['SCHEDULED', 'LIVE', 'POSTPONED'] }
@@ -122,14 +124,14 @@ export async function GET(
       )
     }
 
-    // Buscar APENAS jogos finalizados da temporada atual
+    // Jogos finalizados da temporada atual; na Liga MX, também os do torneio anterior
+    const escopo = await escopoDaTemporada(slug, activeSeason)
     const todosOsJogos = await prisma.match.findMany({
       where: {
-        seasonId: activeSeason.id,
+        ...escopo.where,
         status: 'FINISHED',
         fthg: { not: null },
         ftag: { not: null },
-        utcDate: getSeasonDateFilter(activeSeason.year),
       },
       include: {
         odds: {
@@ -227,8 +229,8 @@ export async function GET(
       })
     }
 
-    if (todosOsJogos.length < 20) {
-      return respostaSemPrevisao(`A liga tem só ${todosOsJogos.length} jogos finalizados na temporada (mín. 20).`)
+    if (todosOsJogos.length < MIN_JOGOS_LIGA) {
+      return respostaSemPrevisao(motivoPoucosJogos(todosOsJogos.length, activeSeason.year))
     }
 
     // Calcular estatísticas globais da liga (NUNCA USAM DECAY)

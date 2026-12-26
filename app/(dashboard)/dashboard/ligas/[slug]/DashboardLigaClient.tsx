@@ -6,7 +6,9 @@ import { useBuscaCancelavel } from '@/lib/hooks/useBuscaCancelavel'
 import { buscarDados, FalhaBusca, textoDaFalha } from '@/lib/ligas/busca-confronto'
 import { SeletorConfronto } from '@/components/ligas/SeletorConfronto'
 import { SeloTemporada } from '@/components/ligas/SeloTemporada'
+import { AvisoBaseNumeros } from '@/components/ligas/AvisoBaseNumeros'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
+import type { BaseTorneio } from '@/lib/ligas/base-numeros'
 import Image from 'next/image'
 import { SeletorModelo } from '@/components/ligas/SeletorModelo'
 import { SeletorLambda } from '@/components/ligas/SeletorLambda'
@@ -46,6 +48,7 @@ interface PartidaSerializada {
   ftag: number
   homeTeamName: string
   awayTeamName: string
+  torneio?: string
 }
 
 interface EstatisticasState {
@@ -61,7 +64,9 @@ interface DashboardLigaClientProps {
   times: TimeOption[]
   mediasLiga: { muH: number; muA: number; varH: number; varA: number; totalJogos: number } | null
   maxRodada: number
+  /** Jogos encerrados da temporada, sem os do torneio anterior */
   totalJogos: number
+  base?: BaseTorneio | null
   partidasIniciais: PartidaSerializada[]
   dispersao?: DispersaoLigaResponse | null
 }
@@ -73,6 +78,7 @@ export function DashboardLigaClient({
   mediasLiga,
   maxRodada,
   totalJogos,
+  base = null,
   partidasIniciais,
   dispersao
 }: DashboardLigaClientProps) {
@@ -369,6 +375,8 @@ export function DashboardLigaClient({
           </p>
         </div>
       </div>
+
+      <AvisoBaseNumeros estado={estado} temporada={liga.temporada} totalJogos={totalJogos} base={base} />
 
       {/* Seletor de Confronto */}
       <SeletorConfronto

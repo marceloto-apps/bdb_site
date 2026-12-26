@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DashboardLigaClient } from '@/app/(dashboard)/dashboard/ligas/[slug]/DashboardLigaClient'
 import { PainelOddsMercado } from '@/components/ligas/PainelOddsMercado'
@@ -130,6 +130,30 @@ beforeEach(() => {
       })
     })
   }))
+})
+
+describe('aviso da base dos números', () => {
+  const base = { seasonId: 's', torneio: 'Apertura 2026', torneioAtual: 'Clausura 2027', jogos: 167, ultimoJogo: '13/12/2026' }
+
+  it('diz de qual torneio vêm os números antes mesmo do cálculo', () => {
+    montar({ base, totalJogos: 0 })
+    expect(screen.getByRole('alert').textContent).toContain('Números com base no Apertura 2026')
+    expect(texto()).toContain('só os 167 jogos do Apertura 2026, até 13/12/2026')
+  })
+
+  it('temporada nova sem amostra diz o motivo; com amostra ou encerrada, nada', () => {
+    montar({ totalJogos: 0, partidasIniciais: [] })
+    expect(texto()).toContain('A temporada 2026 ainda não tem jogo encerrado')
+    cleanup()
+    montar({ totalJogos: 1 })
+    expect(texto()).toContain('A temporada 2026 tem só 1 jogo encerrado.')
+    cleanup()
+    montar({ totalJogos: 20 })
+    expect(screen.queryByRole('alert')).toBeNull()
+    cleanup()
+    montar({ totalJogos: 6, estado: { tipo: 'ENCERRADA', rotulo: 'Temporada encerrada', ultimoJogo: '01/01/2026' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })
 
 describe('trocar de confronto', () => {

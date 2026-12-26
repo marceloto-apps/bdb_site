@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/auth'
 import { jogadoresQuerySchema } from '@/lib/validations/liga'
+import { escopoDaTemporada } from '@/lib/ligas/escopo-temporada'
 import { getSeasonDateFilter } from '@/lib/utils/season-filter'
 import {
   buildTeamSectorStats,
@@ -100,16 +101,17 @@ export async function GET(
       ? { dataPartida: parsedCutoffDate }
       : { rodada }
 
-    const seasonDateFilter = getSeasonDateFilter(activeSeason.year)
+    // O corte por rodada só faz sentido dentro de um torneio: sem a data, a base da Liga MX não entra
+    const { where: temporadas } = parsedCutoffDate
+      ? await escopoDaTemporada(slug, activeSeason)
+      : { where: { seasonId: activeSeason.id, utcDate: getSeasonDateFilter(activeSeason.year) } }
 
     // Montar a query Prisma otimizada em lote (anti-N+1)
     const whereClause: any = {
       match: {
-        seasonId: activeSeason.id,
+        ...temporadas,
         status: 'FINISHED',
-        utcDate: parsedCutoffDate
-          ? { lt: parsedCutoffDate, gte: seasonDateFilter.gte }
-          : seasonDateFilter,
+        ...(parsedCutoffDate ? { utcDate: { ...temporadas.utcDate, lt: parsedCutoffDate } } : {}),
         ...(rodada && !parsedCutoffDate
           ? { round: { lt: rodada } }
           : {}

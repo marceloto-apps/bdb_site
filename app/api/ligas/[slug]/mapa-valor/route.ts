@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/auth'
 import { calcularMapaValor } from '@/lib/analytics'
-import { getSeasonDateFilter } from '@/lib/utils/season-filter'
+import { escopoDaTemporada } from '@/lib/ligas/escopo-temporada'
+import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 
 export async function GET(
   req: Request,
@@ -32,9 +33,7 @@ export async function GET(
     const competition = await prisma.competition.findUnique({
       where: { slug },
       include: {
-        seasons: {
-          where: { isCurrent: true },
-        },
+        seasons: TEMPORADA_CORRENTE,
       },
     })
 
@@ -47,14 +46,14 @@ export async function GET(
       return NextResponse.json({ error: 'NO_ACTIVE_SEASON', message: 'Nenhuma temporada ativa encontrada' }, { status: 404 })
     }
 
-    // Buscar partidas finalizadas com odds Bet365 para 1x2, BTTS e Over/Under 2.5
+    // Partidas finalizadas com odds Bet365 para 1x2, BTTS e Over/Under 2.5. Mesma base da previsão, que está na mesma tela
+    const escopo = await escopoDaTemporada(slug, activeSeason)
     const partidas = await prisma.match.findMany({
       where: {
-        seasonId: activeSeason.id,
+        ...escopo.where,
         status: 'FINISHED',
         fthg: { not: null },
         ftag: { not: null },
-        utcDate: getSeasonDateFilter(activeSeason.year),
       },
       include: {
         odds: {

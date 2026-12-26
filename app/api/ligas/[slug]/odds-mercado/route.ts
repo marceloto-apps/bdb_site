@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { oddsMercadoQuerySchema } from "@/lib/validations/odds-mercado"
 import { filtroDeFonte } from "@/lib/odds/sources"
+import { TEMPORADA_CORRENTE } from "@/lib/ligas/temporada-corrente"
 
 export async function GET(
   req: NextRequest,
@@ -36,10 +37,7 @@ export async function GET(
     const competition = await prisma.competition.findUnique({
       where: { slug: params.slug },
       include: {
-        seasons: {
-          where: { isCurrent: true },
-          take: 1,
-        },
+        seasons: TEMPORADA_CORRENTE,
       },
     })
 

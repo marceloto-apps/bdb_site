@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5), com a rotina da 6 na VPS e o site publicado; etapa 7 feita no branch, sem publicação.** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5), com a rotina da 6 na VPS e o site publicado; etapa 7 e parte A da 8 (site) feitas no branch, sem publicação; falta a parte B da 8 (ingest).** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -108,7 +108,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 5. Derivadas — **feita** (§5.5) | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts`, em `bdb_ingest/src/lib/site-stats.ts` e na carga do Laboratório; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
 | 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
-| 8. Temporada nova | site + ingest | lista de times pela agenda e pelo elenco da temporada, não pelos jogos disputados; só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
+| 8. Temporada nova — **parte A (site) feita** (§5.8); falta a B (ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
 | 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
 | 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
@@ -330,3 +330,59 @@ agenda. Isso separa recesso (24 a 200 jogos futuros no calendário) de encerrame
 - Etapa 5: o job de 27/12, 09:30, ainda não tinha rodado. O de 26/12 terminou sem erro.
 - Etapa 6: o calendário do Flashscore continua parado em 25/12, 12:01 UTC, e por isso Eliteserien e Bolívia seguem sem `endDate`. As 30
   marcas continuam, e nenhuma dessas temporadas tem jogo novo.
+
+### 5.8 Etapa 8, parte A (26/12/2026, bdb_site; ainda não publicada)
+
+**Causa:** a página e a rota `times` montavam a lista só com jogos encerrados, e a previsão lia só a própria temporada.
+
+| Liga MX – Clausura 2027 | Antes | Depois |
+| --- | --- | --- |
+| Times na lista | 0 | 12, os da agenda (os outros 6 dependem da parte B) |
+| Estado e próximas partidas | "Início em 08/01", 6 jogos | iguais |
+| Atlante x Querétaro | sem projeção ("só 0 jogos finalizados") | projeta com os 167 jogos do Apertura 2026: λ 1,19 × 1,38 (Poisson, média simples) |
+| Estatísticas (casa/fora), gráfico, jogadores | 0/0, vazio, 0 | 8/8, 167 jogos na página, 16 do mandante |
+
+- **Times:** `lib/ligas/times-temporada.ts`, usada pela página, por `times` e por `info`. Vale jogo disputado, na agenda ou adiado; cancelado
+  não. `info` contava `TeamSeason`: 0 times em 88 ligas e 27 no Brasileirão, que tem 20.
+- **De quais temporadas saem os números:** `lib/ligas/escopo-temporada.ts`, usada por previsão, estatísticas, jogadores, mapa de valor e
+  página. Só a corrente; na Liga MX, também o torneio anterior, achado pela data dos jogos. Mais de 120 dias entre os dois: falta um torneio no
+  banco, e não há base.
+- **Temporada nova sem amostra:** abre com times, agenda e estado. O aviso diz que a projeção começa com 20 jogos e que os da temporada
+  anterior não entram.
+- **Liga MX, tela:** aviso fixo com o torneio de origem, a quantidade de jogos e a data do último. O cabeçalho, o estado e a lista de times são só do
+  torneio novo. O gráfico usa a data no eixo, porque as rodadas dos dois torneios se repetem; o filtro de rodadas vale para os dois.
+
+**Quando a base sai — regra adotada:** soma-se ao torneio novo, do primeiro jogo até ele ser encerrado (`Season.endDate`). Medido nos 6 torneios
+com anterior no banco, com λ por média simples e o decay do modo AUTO; erro é a log-loss do 1x2 (menor é melhor):
+
+| Jogos do torneio novo | Só a base | Base + novo | Só o novo |
+| --- | ---: | ---: | ---: |
+| Até todos os times terem 4 jogos por mando (490 jogos) | 1,029 | **1,019** | não projeta |
+| Depois disso (507 jogos) | 1,040 | **1,037** | 1,058 |
+
+**Alternativa descartada:** largar a base quando todos os times têm 4 jogos por mando, o que acontece depois de 74 a 92 dos 170 jogos. Seria mais
+fiel à D6, mas erra mais: 0,022 ± 0,008 no 1x2. Para trocar, a condição fica em `buscarBase`.
+
+**Mistura de temporadas, conferida conta a conta:**
+
+| Lugar | Situação |
+| --- | --- |
+| Confronto da previsão | **misturava**: pegava o jogo aberto entre os dois times em qualquer competição. O Apertura 2026 usava o jogo do Clausura de 08/01. Corrigido |
+| `partidas/proximas` | lia todas as temporadas correntes, as outras rotas só uma. Agora todas usam `lib/ligas/temporada-corrente.ts`: com duas, a criada por último. Hoje nenhuma liga tem duas |
+| `getSeasonDateFilter` | "26/27" virava o ano 1926 e não filtrava nada; agora é 01/01/2026. Nenhum jogo do banco cai fora do corte |
+| Backtest | já separa por temporada (`derivadasDaTemporada`) |
+| Jogos do Dia | só lista jogos, sem médias |
+| Laboratório | as janelas de 5, 10 e 20 jogos atravessam temporadas por definição do catálogo (`bdb_ingest/src/lib/laboratorio/janelas.ts`); a janela "temporada" não. Não alterado |
+
+**Conferência:** `tests/ligas/temporada-nova.test.ts` roda as rotas e a página contra o MySQL local. Com 0, 3 e 14 rodadas do Brasileirão 2027
+simulado, tudo sai igual com ou sem a temporada 2026 no banco; quebrando o corte de propósito em quatro pontos, ele acusa. Na produção, só
+leitura: Premier League, Championship e Brasileirão com página e rotas iguais antes e depois, fora o total de times da `info`.
+
+**Fica para depois:**
+
+- Os 6 times do Clausura que não estão na agenda (Chivas, Monterrey, Pachuca, Puebla, Tijuana e Toluca): parte B.
+- Jogador do Clausura: a estatística por partida parou em 11/10/2026 (D3); a aba avisa a data.
+- As 6 partidas do Clausura aparecem às 12:00, que é "hora não informada": etapa 9.
+
+**Pendências das etapas 5 e 6, conferidas em 26/12/2026, 22:50 UTC:** o job do Laboratório de 27/12, 09:30, ainda não tinha rodado. O calendário
+do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`. As 30 marcas continuam, sem jogo novo.

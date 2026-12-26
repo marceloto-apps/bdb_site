@@ -64,7 +64,7 @@ export function calcularLambdasForcas(
  * Mesmo pipeline de forças relativas, alimentado por xG
  * em vez de gols observados.
  * Captura qualidade de chances criadas, reduz impacto do azar.
- * Requer MatchStats.homeXg/awayXg disponíveis no banco.
+ * O xG de cada partida vem de uma fonte só, resolvida por `normalizarXg` (xg-jogo.ts).
  */
 export function calcularLambdasXG(
   forcasHomeXG: ForcasTimeXG,

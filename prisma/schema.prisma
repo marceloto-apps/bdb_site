@@ -491,6 +491,9 @@ model Match {
   hthg       Int?
   htag       Int?
   htr        MatchResult?
+  /// Placar ao fim da prorrogação (fthg/ftag são os 90 min); null = não houve. Colunas do bdb_ingest.
+  ethg       Int?
+  etag       Int?
 
   venueName   String?
   venueCity   String?
@@ -532,12 +535,19 @@ model MatchStats {
   id      String @id @default(cuid())
   matchId String @unique
 
+  /// xG da TheStatsAPI (total, com pênalti). 0 e 0 = não medido; com prorrogação, soma os 120 min. Não ler direto: usar lib/analytics/xg-jogo.ts.
   homeXg           Float?
   awayXg           Float?
   homeXgFirstHalf  Float?
   awayXgFirstHalf  Float?
   homeXgSecondHalf Float?
   awayXgSecondHalf Float?
+
+  /// xG da FutOdds (total, com pênalti). Colunas criadas e preenchidas pelo bdb_ingest.
+  homeXgFutodds          Float?
+  awayXgFutodds          Float?
+  homeXgFutoddsFirstHalf Float?
+  awayXgFutoddsFirstHalf Float?
 
   homePossession Float?
   awayPossession Float?

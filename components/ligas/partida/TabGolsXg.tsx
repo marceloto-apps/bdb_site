@@ -2,13 +2,15 @@ import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TeamMatchStats } from '@/types/estatisticas'
 import { StatDisplay } from './StatDisplay'
+import { NotaFonteXg } from '../NotaFonteXg'
 
 interface TabGolsXgProps {
   homeStats: TeamMatchStats
   awayStats: TeamMatchStats
+  notaXg?: string | null
 }
 
-export function TabGolsXg({ homeStats, awayStats }: TabGolsXgProps) {
+export function TabGolsXg({ homeStats, awayStats, notaXg }: TabGolsXgProps) {
   if (homeStats.sampleSize === 0 && awayStats.sampleSize === 0) {
     return <div className="text-center p-8 text-muted-foreground">Dados indisponíveis para esta métrica.</div>
   }
@@ -145,6 +147,7 @@ export function TabGolsXg({ homeStats, awayStats }: TabGolsXgProps) {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
+      <NotaFonteXg nota={notaXg} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {renderStatsColumn(homeStats, true)}
         {renderStatsColumn(awayStats, false)}

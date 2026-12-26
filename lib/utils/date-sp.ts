@@ -63,3 +63,15 @@ export function formatDataCompletaSP(date: Date = new Date()): string {
     year: 'numeric',
   }).format(date)
 }
+
+/**
+ * Formata a data como dd/mm/aaaa no fuso de São Paulo.
+ */
+export function formatDataSP(date: Date | string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: FUSO_SP,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(typeof date === 'string' ? new Date(date) : date)
+}

@@ -68,7 +68,7 @@ export function DashboardLigaClient({
   const [previsao, setPrevisao] = useState<PrevisaoState | null>(null)
   const [mapaValor, setMapaValor] = useState<MapaValorResponse | null>(null)
   const [oddsMercado, setOddsMercado] = useState<OddsMercado | null>(null)
-  const [estatisticas, setEstatisticas] = useState<{ homeStats: any, awayStats: any, amostra?: AmostraConfronto } | null>(null)
+  const [estatisticas, setEstatisticas] = useState<{ homeStats: any, awayStats: any, notaXg?: string | null, amostra?: AmostraConfronto } | null>(null)
   const [isCalculating, setIsCalculating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [semHistorico, setSemHistorico] = useState(false)
@@ -479,6 +479,7 @@ export function DashboardLigaClient({
             forcasAwayXG={previsao.forcasAwayXG}
             ligaMediasXG={previsao.ligaMediasXG}
             xgDisponivel={previsao.xgDisponivel}
+            notaXg={previsao.notaXg}
             dispersao={dispersao}
             amostra={previsao.amostra}
             projecaoIndisponivel={!projecao}
@@ -581,7 +582,7 @@ export function DashboardLigaClient({
             </TabsContent>
 
             <TabsContent value="gols" className="outline-none mt-6">
-              {estatisticas ? <TabGolsXg homeStats={estatisticas.homeStats} awayStats={estatisticas.awayStats} /> : <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>}
+              {estatisticas ? <TabGolsXg homeStats={estatisticas.homeStats} awayStats={estatisticas.awayStats} notaXg={estatisticas.notaXg} /> : <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>}
             </TabsContent>
 
             <TabsContent value="escanteios" className="outline-none mt-6">
@@ -596,7 +597,7 @@ export function DashboardLigaClient({
                {isCalculating || isCalculatingJogadores ? (
                  <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas dos jogadores...</div>
                ) : jogadores ? (
-                 <TabJogadores homeStats={jogadores.home} awayStats={jogadores.away} coverage={jogadores.coverage} />
+                 <TabJogadores homeStats={jogadores.home} awayStats={jogadores.away} coverage={jogadores.coverage} atualizacao={jogadores.atualizacao} />
                ) : (
                  <div className="text-center p-8 text-muted-foreground">Estatísticas dos jogadores não disponíveis para este confronto.</div>
                )}

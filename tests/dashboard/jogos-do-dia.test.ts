@@ -179,4 +179,23 @@ describe('carregarJogosDoDia service', () => {
     expect(match1?.horaSP).toBe('16:00')
     expect(match1?.hasXg).toBe(true)
   })
+
+  it('selo de xG: conta o da FutOdds e não conta 0 e 0 da TheStatsAPI', async () => {
+    vi.mocked(hasVipAccess).mockResolvedValue(true)
+    const time = (id: string) => ({ id, name: id, shortName: id, nameReviewedAt: null, logoUrl: null })
+    const jogo = (id: string, stats: object | null) => ({
+      id, utcDate: new Date('2026-09-20T19:00:00.000Z'), status: 'SCHEDULED', round: 1, fthg: null, ftag: null, ethg: null,
+      homeTeam: time('a'), awayTeam: time('b'),
+      season: { competition: { id: 'c', name: 'Premier League', slug: 'premier-league', country: 'England' } },
+      stats,
+    })
+    vi.mocked(prisma.match.findMany).mockResolvedValue([
+      jogo('futodds', { homeXg: null, awayXg: null, homeXgFutodds: 1.1, awayXgFutodds: 0.9 }),
+      jogo('zeros', { homeXg: 0, awayXg: 0, homeXgFutodds: null, awayXgFutodds: null }),
+      jogo('sem-stats', null),
+    ] as any)
+
+    const { partidas } = await carregarJogosDoDia('user-1')
+    expect(Object.fromEntries(partidas.map((p) => [p.id, p.hasXg]))).toEqual({ futodds: true, zeros: false, 'sem-stats': false })
+  })
 })

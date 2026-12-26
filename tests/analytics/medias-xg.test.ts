@@ -25,7 +25,7 @@ describe('Medias e Forças xG', () => {
     ...Array.from({ length: 12 }).map(() => ({
       homeTeamId: 't4', awayTeamId: 't5', fthg: 1, ftag: 1, utcDate: new Date(), stats: { homeXg: 1.0, awayXg: 1.0 }
     }))
-  ]
+  ].map((j) => ({ ...j, stats: { ...j.stats, fonteXg: 'THESTATSAPI' as const } }))
 
   const mockJogosInsuficientes = mockJogosComXG.slice(0, 5) // Menos de 20 jogos
 

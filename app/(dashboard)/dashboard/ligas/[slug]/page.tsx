@@ -2,6 +2,7 @@ import { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { calcularMediasLiga, construirDiagnosticoDispersao } from '@/lib/analytics'
+import { normalizarXg, SELECT_XG } from '@/lib/analytics/xg-jogo'
 import { getSeasonDateFilter } from '@/lib/utils/season-filter'
 import { DashboardLigaClient } from './DashboardLigaClient'
 import { auth } from '@/auth'
@@ -59,7 +60,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
   }
 
   // Buscar partidas finalizadas da temporada ATUAL (filtro por ano)
-  const partidas = await prisma.match.findMany({
+  const partidasDoBanco = await prisma.match.findMany({
     where: {
       seasonId: activeSeason.id,
       status: 'FINISHED',
@@ -72,8 +73,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
       awayTeam: { select: { id: true, name: true, shortName: true } },
       stats: {
         select: {
-          homeXg: true,
-          awayXg: true,
+          ...SELECT_XG,
           homeCorners: true,
           awayCorners: true,
           homeYellowCards: true,
@@ -85,6 +85,8 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     },
     orderBy: { utcDate: 'asc' }
   })
+  // xG resolvido na carga: daqui em diante cada partida tem o de uma fonte só
+  const partidas = partidasDoBanco.map(p => normalizarXg(p))
 
   // Calcular médias da liga server-side
   const jogosParaCalculo = partidas.map(p => ({ fthg: p.fthg!, ftag: p.ftag! }))
@@ -122,6 +124,7 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     stats: p.stats ? {
       homeXg: p.stats.homeXg ?? null,
       awayXg: p.stats.awayXg ?? null,
+      fonteXg: p.stats.fonteXg,
       homeCorners: p.stats.homeCorners ?? null,
       awayCorners: p.stats.awayCorners ?? null,
       homeYellowCards: p.stats.homeYellowCards ?? null,

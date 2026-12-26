@@ -33,6 +33,7 @@ import {
   construirDiagnosticoDispersao,
   AmostraInsuficienteError,
 } from '@/lib/analytics'
+import { normalizarXg, notaFontesXg, SELECT_XG } from '@/lib/analytics/xg-jogo'
 import { construirAmostraTime, faixasDisponiveis, temFiltroAtivo } from '@/lib/analytics/amostra'
 
 export async function GET(
@@ -139,16 +140,15 @@ export async function GET(
           include: { market: { select: { key: true } } },
         },
         stats: {
-          select: {
-            homeXg: true,
-            awayXg: true,
-          },
+          select: SELECT_XG,
         },
       },
       orderBy: { utcDate: 'asc' },
     })
 
-    const jogosTypeSafe = todosOsJogos.map((m) => ({ ...m, fthg: m.fthg!, ftag: m.ftag! }))
+    // xG resolvido na carga: daqui em diante cada partida tem o de uma fonte só
+    const jogosTypeSafe = todosOsJogos.map((m) => ({ ...normalizarXg(m), fthg: m.fthg!, ftag: m.ftag! }))
+    const notaXg = notaFontesXg(jogosTypeSafe, 'xG da liga')
 
     // Amostra de cada time sob os Filtros Avançados — mesma função usada em /estatisticas.
     // O λ só usa o mandante EM CASA e o visitante FORA, então é nesse mando que o filtro corta.
@@ -197,12 +197,12 @@ export async function GET(
 
       let ligaXG: MediasLigaXG | null = null
       try {
-        ligaXG = calcularMediasLigaXG(jogosTypeSafe as any)
+        ligaXG = calcularMediasLigaXG(jogosTypeSafe)
       } catch {
         ligaXG = null
       }
-      const homeXG = ligaXG ? calcularMediasTimeXGDescritivas(query.homeTeamId, jogosFiltradosHome as any) : null
-      const awayXG = ligaXG ? calcularMediasTimeXGDescritivas(query.awayTeamId, jogosFiltradosAway as any) : null
+      const homeXG = ligaXG ? calcularMediasTimeXGDescritivas(query.homeTeamId, jogosFiltradosHome) : null
+      const awayXG = ligaXG ? calcularMediasTimeXGDescritivas(query.awayTeamId, jogosFiltradosAway) : null
 
       return NextResponse.json({
         data: {
@@ -213,6 +213,7 @@ export async function GET(
           forcas: { home: forcasSeguras(mediasHomeDesc), away: forcasSeguras(mediasAwayDesc) },
           xgDisponivel: Boolean(ligaXG && homeXG && awayXG),
           xgJogosDisponiveis: ligaXG?.totalJogos ?? 0,
+          notaXg,
           mediasHomeXG: homeXG,
           mediasAwayXG: awayXG,
           forcasHomeXG: ligaXG && homeXG ? calcularForcasTimeXG(homeXG, ligaXG) : null,
@@ -265,7 +266,7 @@ export async function GET(
     try {
       // 1. Calcular médias XG da liga
       try {
-        ligaMediasXG = calcularMediasLigaXG(jogosTypeSafe as any)
+        ligaMediasXG = calcularMediasLigaXG(jogosTypeSafe)
         xgDisponivel = true
         xgJogosDisponiveis = ligaMediasXG.totalJogos
       } catch (e) {
@@ -282,8 +283,8 @@ export async function GET(
 
       if (xgDisponivel) {
         try {
-          mediasHomeXGPoisson = calcularMediasTimeXG(query.homeTeamId, jogosFiltradosHome as any)
-          mediasAwayXGPoisson = calcularMediasTimeXG(query.awayTeamId, jogosFiltradosAway as any)
+          mediasHomeXGPoisson = calcularMediasTimeXG(query.homeTeamId, jogosFiltradosHome)
+          mediasAwayXGPoisson = calcularMediasTimeXG(query.awayTeamId, jogosFiltradosAway)
           forcasHomeXGPoisson = calcularForcasTimeXG(mediasHomeXGPoisson, ligaMediasXG!)
           forcasAwayXGPoisson = calcularForcasTimeXG(mediasAwayXGPoisson, ligaMediasXG!)
         } catch (e) {
@@ -292,8 +293,8 @@ export async function GET(
           mediasHomeXGPoisson = mediasAwayXGPoisson = undefined
           forcasHomeXGPoisson = forcasAwayXGPoisson = undefined
 
-          const home = calcularMediasTimeXGDescritivas(query.homeTeamId, jogosFiltradosHome as any)
-          const away = calcularMediasTimeXGDescritivas(query.awayTeamId, jogosFiltradosAway as any)
+          const home = calcularMediasTimeXGDescritivas(query.homeTeamId, jogosFiltradosHome)
+          const away = calcularMediasTimeXGDescritivas(query.awayTeamId, jogosFiltradosAway)
           seguirSoComGols(
             'o xG exige ao menos 4 jogos com esse dado em casa e 4 fora de cada time. ' +
             `Mandante: ${home?.jogosCasa ?? 0} em casa / ${home?.jogosFora ?? 0} fora · ` +
@@ -338,8 +339,8 @@ export async function GET(
 
         // Mesma amostra e mesmo mínimo do bloco Poisson: se faltou xG lá, xgDisponivel já é false
         if (xgDisponivel) {
-          mediasHomeXG = calcularMediasTimeXGComDecay(query.homeTeamId, jogosFiltradosHome as any, dataReferencia)
-          mediasAwayXG = calcularMediasTimeXGComDecay(query.awayTeamId, jogosFiltradosAway as any, dataReferencia)
+          mediasHomeXG = calcularMediasTimeXGComDecay(query.homeTeamId, jogosFiltradosHome, dataReferencia)
+          mediasAwayXG = calcularMediasTimeXGComDecay(query.awayTeamId, jogosFiltradosAway, dataReferencia)
           forcasHomeXG = calcularForcasTimeXG(mediasHomeXG, ligaMediasXG!)
           forcasAwayXG = calcularForcasTimeXG(mediasAwayXG, ligaMediasXG!)
         }
@@ -534,6 +535,7 @@ export async function GET(
         xgDisponivel,
         xgJogosDisponiveis,
         avisoXg,
+        notaXg,
         mediasHomeXG,
         mediasAwayXG,
         forcasHomeXG,

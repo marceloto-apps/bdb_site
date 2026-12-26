@@ -1,7 +1,7 @@
 import { TeamMatchStats, StatSummary, ProfitSummary, OverUnderSummary } from '@/types/estatisticas'
 import { calculateStatSummary, calculateProfitSummary, calculateOverUnderSummary, ProfitBetResult } from './estatisticas'
 
-// Assumes matches have `stats` and `odds` populated.
+// Assumes matches have `stats` and `odds` populated, com o xG já resolvido por `normalizarXg` (xg-jogo.ts).
 export function buildTeamMatchStats(teamId: string, teamName: string, matches: any[]): TeamMatchStats {
   const teamMatches = matches.filter(m => m.homeTeamId === teamId || m.awayTeamId === teamId)
   
@@ -160,13 +160,6 @@ export function buildTeamMatchStats(teamId: string, teamName: string, matches: a
     // Stats
     const stats = m.stats
     if (stats) {
-      const teamXg = isHome ? stats.homeXg : stats.awayXg
-      const oppXg = isHome ? stats.awayXg : stats.homeXg
-      const teamXg1H = isHome ? stats.homeXgFirstHalf : stats.awayXgFirstHalf
-      const oppXg1H = isHome ? stats.awayXgFirstHalf : stats.homeXgFirstHalf
-      const teamXg2H = isHome ? stats.homeXgSecondHalf : stats.awayXgSecondHalf
-      const oppXg2H = isHome ? stats.awayXgSecondHalf : stats.homeXgSecondHalf
-
       // Gols FT
       const teamGoalsFT = teamGoals
       const oppGoalsFT = oppGoals

@@ -93,6 +93,8 @@ export interface PrevisaoResponse {
   xgJogosDisponiveis: number
   /** Por que a projeção saiu só com gols; null quando o xG entrou no cálculo */
   avisoXg?: string | null
+  /** Fonte e data de cada trecho do xG da liga; null quando só há uma fonte */
+  notaXg?: string | null
   mediasHomeXG?: MediasTimeXG | null
   mediasAwayXG?: MediasTimeXG | null
   forcasHomeXG?: ForcasTimeXG | null
@@ -140,7 +142,7 @@ export interface ModeloRanking {
  */
 export type PrevisaoIndisponivel = Pick<
   PrevisaoResponse,
-  | 'medias' | 'forcas' | 'xgDisponivel' | 'xgJogosDisponiveis'
+  | 'medias' | 'forcas' | 'xgDisponivel' | 'xgJogosDisponiveis' | 'notaXg'
   | 'mediasHomeXG' | 'mediasAwayXG' | 'forcasHomeXG' | 'forcasAwayXG' | 'ligaMediasXG'
   | 'oddsFaixasDisponiveisCasa' | 'oddsFaixasDisponiveisVisitante' | 'amostra'
 > & {

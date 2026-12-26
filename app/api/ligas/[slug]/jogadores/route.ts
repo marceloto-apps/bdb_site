@@ -139,6 +139,23 @@ export async function GET(
     // Calcular a cobertura sobre todo o conjunto de dados retornado do confronto
     const coverage = calculateConfrontationCoverage(rawMatchStats)
 
+    // A estatística por jogador parou antes da de partida: a tela informa até quando vai (D3)
+    const ultimaData = rawMatchStats.reduce<Date | null>(
+      (max, s) => (!max || s.match.utcDate > max ? s.match.utcDate : max),
+      null
+    )
+    const jogosDepois = teamIds.length > 0
+      ? await prisma.match.count({
+          where: {
+            AND: [
+              whereClause.match,
+              ...(ultimaData ? [{ utcDate: { gt: ultimaData } }] : []),
+              { OR: [{ homeTeamId: { in: teamIds } }, { awayTeamId: { in: teamIds } }] },
+            ],
+          },
+        })
+      : 0
+
     // Separar os registros por time para os builders
     const homeMatchStats = rawMatchStats.filter(s => s.teamId === homeTeamId)
     const awayMatchStats = rawMatchStats.filter(s => s.teamId === awayTeamId)
@@ -164,7 +181,8 @@ export async function GET(
       data: {
         home: homeStats,
         away: awayStats,
-        coverage
+        coverage,
+        atualizacao: { ultimaData: ultimaData?.toISOString() ?? null, jogosDepois }
       }
     })
   } catch (error) {

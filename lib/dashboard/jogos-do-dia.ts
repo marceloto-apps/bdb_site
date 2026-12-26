@@ -8,6 +8,7 @@ import {
   formatDataCompletaSP,
 } from '@/lib/utils/date-sp'
 import { nomeExibicao } from '@/lib/utils/team-name'
+import { SELECT_XG, xgDoJogo } from '@/lib/analytics/xg-jogo'
 
 export interface MatchItem {
   id: string
@@ -135,10 +136,7 @@ export async function carregarJogosDoDia(
         },
       },
       stats: {
-        select: {
-          homeXg: true,
-          awayXg: true,
-        },
+        select: SELECT_XG,
       },
     },
     orderBy: {
@@ -156,7 +154,7 @@ export async function carregarJogosDoDia(
   const partidas: MatchItem[] = partidasAcessiveis.map((m) => {
     const comp = m.season.competition
     const tier = isLeagueFree(comp.slug) ? 'FREE' : 'VIP'
-    const hasXg = m.stats?.homeXg != null || m.stats?.awayXg != null
+    const hasXg = xgDoJogo(m.stats, { ethg: m.ethg }).home !== null
 
     return {
       id: m.id,

@@ -5,10 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { LineChart as LineChartIcon } from 'lucide-react'
+import { notaFontesXg, type FonteXg } from '@/lib/analytics/xg-jogo'
+import { NotaFonteXg } from './NotaFonteXg'
 
 interface PartidaStats {
   homeXg: number | null
   awayXg: number | null
+  fonteXg?: FonteXg | null
   homeCorners: number | null
   awayCorners: number | null
   homeYellowCards: number | null
@@ -142,6 +145,13 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
 
     return chartData
   }, [partidasHome, partidasAway, homeTeamId, awayTeamId, evento])
+
+  // Só os jogos que estão no gráfico; o confronto direto pode vir nas duas listas
+  const notaXg = useMemo(() => {
+    if (evento !== 'xg' && evento !== 'gols_por_xg') return null
+    const visiveis = [...(visao !== 'away' ? partidasHome : []), ...(visao !== 'home' ? partidasAway : [])]
+    return notaFontesXg(Array.from(new Set(visiveis)))
+  }, [partidasHome, partidasAway, visao, evento])
 
   const labelFavorHome = useMemo(() => {
     if (evento === 'gols') return `Gols A Favor (${homeTeamName})`
@@ -435,6 +445,7 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
             </LineChart>
           </ResponsiveContainer>
         </div>
+        <NotaFonteXg nota={notaXg} />
       </CardContent>
     </Card>
   )

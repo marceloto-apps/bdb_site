@@ -3,6 +3,7 @@ import type { MediasLigaXG, MediasTimeXG, ForcasTimeXG } from './types'
 import { pesoTemporal } from './decay'
 import { getDispersao } from './forca-time'
 import { AmostraInsuficienteError } from './erros'
+import type { FonteXg } from './xg-jogo'
 
 export interface MediasLigaCalculadas {
   muH: number   // \mu_h^liga (Média de FTHG)
@@ -34,8 +35,8 @@ export function calcularMediasLiga(jogos: Match[]): MediasLigaCalculadas {
 }
 
 /**
- * Tipo auxiliar — jogo com stats de xG carregados.
- * O join com MatchStats deve ser feito na query Prisma.
+ * Tipo auxiliar — jogo com o xG já resolvido por `normalizarXg` (xg-jogo.ts).
+ * `fonteXg` é obrigatório para a linha crua do banco, com as duas fontes, não entrar aqui.
  */
 export interface MatchComStats {
   homeTeamId: string
@@ -46,6 +47,7 @@ export interface MatchComStats {
   stats?: {
     homeXg: number | null
     awayXg: number | null
+    fonteXg: FonteXg | null
   } | null
 }
 

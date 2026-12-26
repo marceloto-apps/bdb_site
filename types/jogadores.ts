@@ -93,8 +93,16 @@ export interface TeamSectorStats {
   players: PlayerAggregateStats[]
 }
 
+/** Até quando vai a estatística por jogador dos times do confronto */
+export interface AtualizacaoJogadores {
+  ultimaData: string | null
+  /** Jogos encerrados destes times depois de `ultimaData`, sem estatística por jogador */
+  jogosDepois: number
+}
+
 export interface JogadoresResponse {
   home: TeamSectorStats
   away: TeamSectorStats
   coverage: Record<string, number>
+  atualizacao: AtualizacaoJogadores
 }

@@ -11,6 +11,7 @@ import type { MediasLigaCalculadas } from '@/lib/analytics/medias'
 import { PainelDispersao } from './PainelDispersao'
 import type { DispersaoLigaResponse, AmostraConfronto } from '@/types/liga'
 import { ContadorAmostra } from './ContadorAmostra'
+import { NotaFonteXg } from './NotaFonteXg'
 
 interface PainelMediasProps {
   medias: {
@@ -31,6 +32,7 @@ interface PainelMediasProps {
   forcasAwayXG?: ForcasTimeXG | null
   ligaMediasXG?: MediasLigaXG | null
   xgDisponivel: boolean
+  notaXg?: string | null
   dispersao?: DispersaoLigaResponse | null
   amostra?: AmostraConfronto | null
   /** Amostra não sustenta a previsão: o painel segue descritivo e o λ simples vira aviso */
@@ -48,6 +50,7 @@ export function PainelMedias({
   forcasAwayXG,
   ligaMediasXG,
   xgDisponivel,
+  notaXg,
   dispersao,
   amostra,
   projecaoIndisponivel = false
@@ -430,6 +433,7 @@ export function PainelMedias({
           </Card>
           
         </div>
+        <NotaFonteXg nota={notaXg} />
       </CardContent>
     </Card>
   )

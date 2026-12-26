@@ -12,7 +12,7 @@ import {
 
 /**
  * Estrutura mínima de jogo necessária para o diagnóstico.
- * Contém propriedades do Match e dos Stats do xG.
+ * Contém propriedades do Match e o xG já resolvido por `normalizarXg` (xg-jogo.ts).
  */
 export interface JogoDispersao {
   homeTeamId: string

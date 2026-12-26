@@ -4,6 +4,7 @@ import { auth } from '@/auth'
 import { previsaoQuerySchema } from '@/lib/validations/liga'
 import { getSeasonDateFilter } from '@/lib/utils/season-filter'
 import { buildTeamMatchStats } from '@/lib/analytics/estatisticas-builder'
+import { normalizarXg, notaFontesXg } from '@/lib/analytics/xg-jogo'
 import { construirAmostraTime, temFiltroAtivo } from '@/lib/analytics/amostra'
 
 export async function GET(
@@ -105,7 +106,8 @@ export async function GET(
     })
 
     // Remove duplicates because a match between homeTeam and awayTeam satisfies multiple OR conditions
-    const uniqueMatches = Array.from(new Map(todosOsJogos.map(item => [item.id, item])).values())
+    // xG resolvido na carga: daqui em diante cada partida tem o de uma fonte só
+    const uniqueMatches = Array.from(new Map(todosOsJogos.map(item => [item.id, normalizarXg(item)])).values())
 
     // Amostra de cada time sob os Filtros Avançados — mesma função usada em /previsao
     const contexto = query.mandoContext ?? 'CASA_VISITANTE'
@@ -121,10 +123,14 @@ export async function GET(
     const homeStats = buildTeamMatchStats(homeTeam.id, homeTeam.name, homeMatches)
     const awayStats = buildTeamMatchStats(awayTeam.id, awayTeam.name, awayMatches)
 
+    // O confronto direto entra nas duas amostras no contexto Geral: conta uma vez só na nota
+    const jogosDaAmostra = Array.from(new Map([...homeMatches, ...awayMatches].map(j => [j.id, j])).values())
+
     return NextResponse.json({
       data: {
         homeStats,
         awayStats,
+        notaXg: notaFontesXg(jogosDaAmostra),
         amostra: {
           filtrosAtivos: temFiltroAtivo(query),
           contexto,

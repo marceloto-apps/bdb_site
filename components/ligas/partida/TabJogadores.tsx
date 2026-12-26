@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
-import { TeamSectorStats, PlayerAggregateStats } from '@/types/jogadores'
+import { TeamSectorStats, PlayerAggregateStats, AtualizacaoJogadores } from '@/types/jogadores'
+import { AvisoDataJogadores } from './AvisoDataJogadores'
 import { ArrowUpDown, Shield, Star, Sparkles, User, HelpCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -13,12 +14,13 @@ interface TabJogadoresProps {
   homeStats: TeamSectorStats | null
   awayStats: TeamSectorStats | null
   coverage: Record<string, number>
+  atualizacao?: AtualizacaoJogadores | null
 }
 
 type TabCategory = 'sumario' | 'ofensividade' | 'passes' | 'defesa'
 type ScaleOption = 'totais' | 'per90' | 'perjogo'
 
-export function TabJogadores({ homeStats, awayStats, coverage }: TabJogadoresProps) {
+export function TabJogadores({ homeStats, awayStats, coverage, atualizacao }: TabJogadoresProps) {
   const [activeTabCategory, setActiveTabCategory] = useState<TabCategory>('sumario')
   const [activeScale, setActiveScale] = useState<ScaleOption>('totais')
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerAggregateStats | null>(null)
@@ -302,7 +304,8 @@ export function TabJogadores({ homeStats, awayStats, coverage }: TabJogadoresPro
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      
+      <AvisoDataJogadores atualizacao={atualizacao} />
+
       {/* CAMADA 1: SUMÁRIO DE GRANDEZA */}
       <Card className="shadow-sm border-l-4 border-l-primary bg-card/60 backdrop-blur-sm">
         <CardHeader className="pb-3 border-b bg-muted/10">

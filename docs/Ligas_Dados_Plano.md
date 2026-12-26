@@ -210,7 +210,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.11; tabela por liga em `bdb_ingest/
   estimativa partindo do zero acerta 43,5%. A tela tem de funcionar sem rodada (etapa 9).
 - **Prorrogação:** 438 valores de 120 min anulados em 28 jogos (o plano falava em 14).
 - **Jogos parados:** 14 adiados sem data nova passaram a `POSTPONED`; 2 repetidos removidos com backup.
-- **Pendente:** publicar a correção da rotina na VPS. Até lá ela segue gravando 120 min e 0-0 falso em jogos novos.
+- **Rotina corrigida na VPS** em 26/12/2026 (`66b58a9`): não grava mais 120 min nem 0-0 falso.
 
 **Para a etapa 5:**
 

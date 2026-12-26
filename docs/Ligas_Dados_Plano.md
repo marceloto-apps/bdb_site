@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1, 2 e 3 feitas (§5).** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 4 feitas (§5).** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -104,7 +104,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 1. Destravar a previsão — **feita** (`b23c78f`) | site | falta de xG do time não derruba o cálculo (segue com gols, com aviso); mensagem de erro com o motivo real; testes | Ipswich x Brentford projeta; os 577 times projetam; testes verdes | — |
 | 2. xG da FutOdds no histórico — **feita** (`0f57774` no bdb_ingest) | ingest | preencher `home/awayXgFutodds` (FT e 1º tempo) nos jogos que já existiam, das temporadas 23/24 e 2023 em diante, a partir do cache; só a coluna da FutOdds; relatório por liga comparando as duas fontes nos jogos que passam a ter as duas | cobertura por liga antes e depois; diferença média e dispersão entre as fontes; nenhuma coluna da TheStatsAPI alterada | — |
 | 3. Leitura unificada do xG — **feita** (§5.3) | site | colunas no `schema.prisma` (sem DDL); função única "xG do jogo": TheStatsAPI onde existe, FutOdds onde falta, com a origem no retorno; todos os pontos de leitura passam por ela (13 arquivos); nota na tela com fonte e data; aviso de data na aba Jogadores (D3) | xG na Premier ≥ 95% dos jogos; mesmos números em previsão, estatísticas e gráfico; consulta por fonte isolada continua possível | 1, 2 |
-| 4. Completar o resto da transição | ingest | mesma ideia para os outros campos: 1º tempo (5.094 jogos), `MatchStats` ausente (1.547), faltas (1.308), rodada nula (768), os 16 jogos parados; a FutOdds só preenche campo nulo; a rotina diária deixa de gravar o xG de 120 min em jogo com prorrogação (14 jogos) | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
+| 4. Completar o resto da transição — **feita** (§5.4) | ingest | 1º tempo, `MatchStats` ausente e faltas onde estavam nulos; valores de 120 min e 0-0 falsos anulados; os 16 jogos parados resolvidos; rodada fica nula (a fonte não tem, §5.4) | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
 | 5. Derivadas | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts` e em `bdb_ingest/src/lib/site-stats.ts`; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
 | 6. Fechamento de temporada | ingest + site | ingest marca a temporada encerrada (data de encerramento na `Season`; critério a definir na etapa: sem jogo aberto e sem agenda, ou rótulo de temporada nova na fonte); site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 32 ligas de ano civil já terminadas aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; 16 jogos visíveis em "Todos" | — |
@@ -191,3 +191,29 @@ sem xG depois de 15/10 e com o 0 e 0 contado como real. Os números deles não b
   passa da soma deles em 31. Nesses 48 vale a soma dos tempos; nos outros 56 fica o xG do jogo inteiro.
 - xG por tempo: em 10.507 jogos a TheStatsAPI tem só o jogo inteiro e a FutOdds tem o 1º tempo. Vale a regra de uma
   fonte por partida: o xG de 1º e 2º tempo fica vazio neles.
+
+### 5.4 Etapa 4 (26/12/2026, bdb_ingest)
+
+Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.11; tabela por liga em `bdb_ingest/docs/FUTODDS_COMPLETAR.md`.
+
+| Campo (jogos encerrados) | Nulos nas correntes | Nulos desde 23/24 e 2023 |
+| --- | ---: | ---: |
+| Placar do 1º tempo | 5.156 → 10 | 16.511 → 34 |
+| `MatchStats` ausente | 1.634 → 111 | 3.081 → 526 |
+| Faltas, em jogo com `MatchStats` | 1.815 → 2.546 | 12.749 → 14.357 |
+
+- **Faltas sobem** porque as linhas novas entram sem faltas onde a FutOdds não as publica e porque 250 jogos com 0-0 falso voltaram a
+  nulo. O site precisa mostrar o n.
+- **Correção ao plano:** dos jogos sem `MatchStats`, 2.583 estavam fora do cache porque nunca tinham sido pedidos à API, não por falta
+  de dado. Foram baixados, e 2.553 linhas entraram.
+- **Rodada:** nenhuma das 768 foi gravada. A fonte não tem, as "conhecidas" dessas ligas são falsas (MLS 2024 com rodada 0) e a
+  estimativa partindo do zero acerta 43,5%. A tela tem de funcionar sem rodada (etapa 9).
+- **Prorrogação:** 438 valores de 120 min anulados em 28 jogos (o plano falava em 14).
+- **Jogos parados:** 14 adiados sem data nova passaram a `POSTPONED`; 2 repetidos removidos com backup.
+- **Pendente:** publicar a correção da rotina na VPS. Até lá ela segue gravando 120 min e 0-0 falso em jogos novos.
+
+**Para a etapa 5:**
+
+- 276 temporadas a recalcular, com o motivo: `bdb_ingest/docs/FUTODDS-temporadas-recalcular.csv`.
+- As derivadas usam chutes totais, e a FutOdds conta menos que a TheStatsAPI em ligas menores (Uruguai 2026: 16,9 × 24,2 por jogo;
+  K League 1 2026: 16,1 × 23,4). Chutes no alvo, escanteios e cartões são próximos. Decidir como tratar.

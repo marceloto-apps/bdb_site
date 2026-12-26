@@ -1,3 +1,4 @@
+export * from './erros'
 export * from './medias'
 export * from './forca-time'
 export * from './poisson'

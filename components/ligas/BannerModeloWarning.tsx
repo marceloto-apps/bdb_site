@@ -6,12 +6,14 @@ interface BannerModeloWarningProps {
   nbWarning: 'FALLBACK_PARCIAL_HOME' | 'FALLBACK_PARCIAL_AWAY' | 'FALLBACK_TOTAL' | null
   rhoClamped: boolean
   modeloSelecionado: string
+  avisoXg?: string | null
 }
 
 export function BannerModeloWarning({
   nbWarning,
   rhoClamped,
-  modeloSelecionado
+  modeloSelecionado,
+  avisoXg
 }: BannerModeloWarningProps) {
   const alerts = []
 
@@ -54,6 +56,16 @@ export function BannerModeloWarning({
     )
   }
 
+  // 3. Projeção sem xG
+  if (avisoXg) {
+    alerts.push(
+      <Alert key="sem-xg" variant="default" className="bg-yellow-50 border-yellow-200 text-yellow-900">
+        <AlertCircle className="h-4 w-4 stroke-yellow-600" />
+        <AlertTitle className="text-yellow-800">xG indisponível neste confronto</AlertTitle>
+        <AlertDescription>{avisoXg}</AlertDescription>
+      </Alert>
+    )
+  }
 
   if (alerts.length === 0) return null
 

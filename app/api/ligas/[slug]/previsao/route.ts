@@ -31,6 +31,7 @@ import {
   calcularLambdaMercado,
   rankearModelos,
   construirDiagnosticoDispersao,
+  AmostraInsuficienteError,
 } from '@/lib/analytics'
 import { construirAmostraTime, faixasDisponiveis, temFiltroAtivo } from '@/lib/analytics/amostra'
 
@@ -243,6 +244,15 @@ export async function GET(
     let ligaMediasXG: MediasLigaXG | undefined
     let xgDisponivel = false
     let xgJogosDisponiveis = 0
+    let avisoXg: string | null = null
+
+    // Falta de xG não impede a projeção: ela segue só com gols e a tela mostra este aviso.
+    const seguirSoComGols = (motivo: string) => {
+      xgDisponivel = false
+      avisoXg =
+        `Projeção feita só com gols: ${motivo}` +
+        (query.lambdaMethod === 'XG' ? ' O λ por xG foi substituído por Forças Relativas.' : '')
+    }
 
     let todosLambdas: any
     let composicao: any
@@ -258,8 +268,10 @@ export async function GET(
         ligaMediasXG = calcularMediasLigaXG(jogosTypeSafe as any)
         xgDisponivel = true
         xgJogosDisponiveis = ligaMediasXG.totalJogos
-      } catch {
-        xgDisponivel = false
+      } catch (e) {
+        if (!(e instanceof AmostraInsuficienteError)) throw e
+        const comXg = jogosTypeSafe.filter(j => j.stats?.homeXg != null && j.stats?.awayXg != null).length
+        seguirSoComGols(`a liga tem ${comXg} jogos com xG na temporada (mín. 20).`)
       }
 
       // 2. Poisson Simples nunca usa decay
@@ -275,10 +287,19 @@ export async function GET(
           forcasHomeXGPoisson = calcularForcasTimeXG(mediasHomeXGPoisson, ligaMediasXG!)
           forcasAwayXGPoisson = calcularForcasTimeXG(mediasAwayXGPoisson, ligaMediasXG!)
         } catch (e) {
-          // Sem filtro, falta de xG do time continua sendo erro; com filtro, a amostra pode
-          // ficar com menos de 4 jogos com xG — segue só com gols em vez de derrubar o cálculo.
-          if (!filtrosAtivos) throw e
-          xgDisponivel = false
+          if (!(e instanceof AmostraInsuficienteError)) throw e
+          // Um dos lados pode ter sido calculado antes da falha do outro: descarta os dois
+          mediasHomeXGPoisson = mediasAwayXGPoisson = undefined
+          forcasHomeXGPoisson = forcasAwayXGPoisson = undefined
+
+          const home = calcularMediasTimeXGDescritivas(query.homeTeamId, jogosFiltradosHome as any)
+          const away = calcularMediasTimeXGDescritivas(query.awayTeamId, jogosFiltradosAway as any)
+          seguirSoComGols(
+            'o xG exige ao menos 4 jogos com esse dado em casa e 4 fora de cada time. ' +
+            `Mandante: ${home?.jogosCasa ?? 0} em casa / ${home?.jogosFora ?? 0} fora · ` +
+            `Visitante: ${away?.jogosCasa ?? 0} em casa / ${away?.jogosFora ?? 0} fora` +
+            (filtrosAtivos ? ', com os filtros aplicados.' : '.')
+          )
         }
       }
 
@@ -315,6 +336,7 @@ export async function GET(
         forcasHome = calcularForcasTime(mediasHome, mediasLiga)
         forcasAway = calcularForcasTime(mediasAway, mediasLiga)
 
+        // Mesma amostra e mesmo mínimo do bloco Poisson: se faltou xG lá, xgDisponivel já é false
         if (xgDisponivel) {
           mediasHomeXG = calcularMediasTimeXGComDecay(query.homeTeamId, jogosFiltradosHome as any, dataReferencia)
           mediasAwayXG = calcularMediasTimeXGComDecay(query.awayTeamId, jogosFiltradosAway as any, dataReferencia)
@@ -356,7 +378,12 @@ export async function GET(
         todosLambdas = todosLambdasPoisson
         composicao = composicaoPoisson
       }
-    } catch (e: any) {
+    } catch (e) {
+      if (!(e instanceof AmostraInsuficienteError && e.base === 'GOLS')) {
+        console.error('[GET /api/ligas/[slug]/previsao] Falha ao projetar:', e)
+        const motivo = e instanceof Error && e.message ? e.message : 'erro não identificado'
+        return respostaSemPrevisao(`Não foi possível calcular a projeção: ${motivo}`)
+      }
       return respostaSemPrevisao(
         'O modelo exige ao menos 4 jogos em casa e 4 fora de cada time. ' +
         `Mandante: ${amostraHome.resumo.usados} em casa / ${amostraHome.jogosOutroMando.length} fora · ` +
@@ -506,6 +533,7 @@ export async function GET(
         composicao,
         xgDisponivel,
         xgJogosDisponiveis,
+        avisoXg,
         mediasHomeXG,
         mediasAwayXG,
         forcasHomeXG,

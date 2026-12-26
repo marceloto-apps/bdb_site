@@ -91,6 +91,8 @@ export interface PrevisaoResponse {
   composicao: LambdaComposicao
   xgDisponivel: boolean
   xgJogosDisponiveis: number
+  /** Por que a projeção saiu só com gols; null quando o xG entrou no cálculo */
+  avisoXg?: string | null
   mediasHomeXG?: MediasTimeXG | null
   mediasAwayXG?: MediasTimeXG | null
   forcasHomeXG?: ForcasTimeXG | null

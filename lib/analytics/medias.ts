@@ -2,6 +2,7 @@ import { Match } from '@prisma/client'
 import type { MediasLigaXG, MediasTimeXG, ForcasTimeXG } from './types'
 import { pesoTemporal } from './decay'
 import { getDispersao } from './forca-time'
+import { AmostraInsuficienteError } from './erros'
 
 export interface MediasLigaCalculadas {
   muH: number   // \mu_h^liga (Média de FTHG)
@@ -61,7 +62,8 @@ export function calcularMediasLigaXG(
   )
 
   if (jogosComXG.length < 20) {
-    throw new Error(
+    throw new AmostraInsuficienteError(
+      'XG',
       `Liga com apenas ${jogosComXG.length} jogos com xG (mínimo: 20)`
     )
   }
@@ -108,7 +110,8 @@ export function calcularMediasTimeXG(
   const jogosFora = jogosComXG.filter(j => j.awayTeamId === teamId)
 
   if (jogosCasa.length < 4 || jogosFora.length < 4) {
-    throw new Error(
+    throw new AmostraInsuficienteError(
+      'XG',
       `Time ${teamId}: poucos jogos com xG (casa: ${jogosCasa.length}, fora: ${jogosFora.length})`
     )
   }
@@ -190,7 +193,7 @@ export function calcularMediasTimeXGComDecay(
   const jogosFora = jogosComXG.filter(j => j.awayTeamId === teamId)
 
   if (jogosCasa.length < 4 || jogosFora.length < 4) {
-    throw new Error(`Time ${teamId}: poucos jogos com xG para decay`)
+    throw new AmostraInsuficienteError('XG', `Time ${teamId}: poucos jogos com xG para decay`)
   }
 
   // Reutilizar a função pesoTemporal já existente

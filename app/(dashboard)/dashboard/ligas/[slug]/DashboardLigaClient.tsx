@@ -359,6 +359,7 @@ export function DashboardLigaClient({
               nbWarning={projecao.nbWarning}
               rhoClamped={projecao.rhoClamped}
               modeloSelecionado={projecao.modeloSelecionado || projecao.modelo}
+              avisoXg={projecao.avisoXg}
             />
           )}
 

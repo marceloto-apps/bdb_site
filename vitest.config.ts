@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   process.env.DATABASE_URL = env.DATABASE_URL;
 
   return {
+    // O tsconfig usa jsx: preserve (o Next compila); nos testes o Vite precisa compilar
+    oxc: { jsx: { runtime: 'automatic' } },
     test: {
       include: ['tests/**/*.test.ts'],
       environment: 'node',

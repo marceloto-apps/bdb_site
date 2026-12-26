@@ -1,6 +1,7 @@
 import { Match } from '@prisma/client'
 import { MediasLigaCalculadas } from './medias'
 import { pesoTemporal, XI_DEFAULT } from './decay'
+import { AmostraInsuficienteError } from './erros'
 
 export interface DispersaoTime {
   dp: number
@@ -142,7 +143,7 @@ export function calcularMediasTime(teamId: string, jogos: Match[]): MediasTime {
   const jogosFora = jogosConcluidos.filter(j => j.awayTeamId === teamId)
 
   if (jogosCasa.length < 4 || jogosFora.length < 4) {
-    throw new Error(`INSUFFICIENT_TEAM_DATA: Time ${teamId} requer mínimo 4 jogos casa + 4 fora`)
+    throw new AmostraInsuficienteError('GOLS', `INSUFFICIENT_TEAM_DATA: Time ${teamId} requer mínimo 4 jogos casa + 4 fora`)
   }
 
   return {
@@ -173,7 +174,7 @@ export function calcularMediasTimeComDecay(
   const jogosFora = jogosConcluidos.filter(j => j.awayTeamId === teamId)
 
   if (jogosCasa.length < 4 || jogosFora.length < 4) {
-    throw new Error(`INSUFFICIENT_TEAM_DATA: Time ${teamId} requer mínimo 4 jogos casa + 4 fora`)
+    throw new AmostraInsuficienteError('GOLS', `INSUFFICIENT_TEAM_DATA: Time ${teamId} requer mínimo 4 jogos casa + 4 fora`)
   }
 
   let somaPesosCasa = 0

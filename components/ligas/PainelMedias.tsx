@@ -178,7 +178,7 @@ export function PainelMedias({
                   </div>
                 ) : (
                   <div className="text-xs text-muted-foreground italic mt-1">
-                    xG indisponível para esta liga.
+                    xG indisponível para este confronto.
                   </div>
                 )}
               </div>
@@ -348,7 +348,7 @@ export function PainelMedias({
                   </div>
                 ) : (
                   <div className="text-xs text-muted-foreground italic mt-1">
-                    xG indisponível para esta liga.
+                    xG indisponível para este confronto.
                   </div>
                 )}
               </div>

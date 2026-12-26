@@ -124,7 +124,7 @@ export function SeletorLambda({
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p className="text-xs max-w-[200px]">Dados de xG não encontrados ou amostra insuficiente (mín. 20 jogos) nesta liga.</p>
+                    <p className="text-xs max-w-[200px]">xG insuficiente: são precisos 20 jogos com xG na liga e, de cada time, 4 em casa e 4 fora.</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>

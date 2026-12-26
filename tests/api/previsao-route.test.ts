@@ -268,4 +268,118 @@ describe('GET /api/ligas/[slug]/previsao', () => {
       expect(json.data.forcas.away.fcAtV).toBe(0)
     })
   })
+
+  describe('Falta de xG e motivo real do erro', () => {
+    const T1 = 'cm2a2q0o0000108ld2x202xyz'
+    const T2 = 'cm2a2q0o0000008ld2x201xyz'
+
+    // Como em Ipswich x Brentford: cada time com `porMando` jogos em casa e fora, mas xG só nos
+    // `comXg` primeiros de cada mando. Mais 30 jogos de terceiros, todos com xG (base da liga).
+    const montarJogos = ({ porMando = 8, comXg = 3, ligaComXg = true } = {}) => {
+      const jogos: any[] = []
+      const add = (home: string, away: string, xg: boolean) => {
+        const i = jogos.length
+        jogos.push({
+          id: `m${i}`, fthg: (i % 3) + 1, ftag: i % 2, homeTeamId: home, awayTeamId: away,
+          utcDate: new Date(Date.UTC(2026, 4, (i % 28) + 1)), round: i + 1, odds: [],
+          stats: { homeXg: xg ? 1.5 : null, awayXg: xg ? 1.1 : null },
+        })
+      }
+      for (const t of [T1, T2]) {
+        for (let i = 0; i < porMando; i++) { add(t, `r${i}`, i < comXg); add(`r${i}`, t, i < comXg) }
+      }
+      for (let i = 0; i < 30; i++) add(`r${i % 6}`, `s${i % 5}`, ligaComXg)
+      return jogos
+    }
+
+    const chamar = async (qs: string, jogos: any[]) => {
+      ;(prisma.competition.findUnique as any).mockResolvedValue({ id: 'c1', seasons: [{ id: 's1', year: 2026 }] })
+      ;(prisma.match.findFirst as any).mockResolvedValue(null)
+      ;(prisma.match.findMany as any).mockResolvedValue(jogos)
+      const req = new NextRequest(`${baseUrl}?homeTeamId=${T1}&awayTeamId=${T2}&${qs}`)
+      const res = await GET(req, { params: { slug: 'brazil-serie-a' } })
+      return { res, json: await res.json() }
+    }
+
+    it.each(['AUTO', 'POISSON', 'DIXON_COLES', 'ZIP', 'NB'])(
+      'time com menos de 4 jogos com xG projeta só com gols (%s)',
+      async (modelo) => {
+        const { res, json } = await chamar(`modelo=${modelo}`, montarJogos())
+
+        expect(res.status).toBe(200)
+        expect(json.data.previsaoDisponivel).toBe(true)
+        expect(json.data.lambdas.home).toBeGreaterThan(0)
+        expect(json.data.lambdas.away).toBeGreaterThan(0)
+        expect(json.data.xgDisponivel).toBe(false)
+        expect(json.data.todosLambdas.xg).toBeNull()
+        expect(json.data.mediasHomeXG).toBeUndefined()
+        expect(json.data.avisoXg).toContain('só com gols')
+        expect(json.data.avisoXg).toContain('Mandante: 3 em casa / 3 fora · Visitante: 3 em casa / 3 fora.')
+      }
+    )
+
+    it('só o visitante sem xG: não sobra média de xG do mandante na resposta', async () => {
+      const jogos = montarJogos({ comXg: 8 })
+      jogos.filter(j => j.awayTeamId === T2).forEach(j => { j.stats = null })
+      const { json } = await chamar('modelo=POISSON', jogos)
+
+      expect(json.data.previsaoDisponivel).toBe(true)
+      expect(json.data.xgDisponivel).toBe(false)
+      expect(json.data.mediasHomeXG).toBeUndefined()
+      expect(json.data.avisoXg).toContain('Visitante: 8 em casa / 0 fora.')
+    })
+
+    it.each(['POISSON', 'DIXON_COLES'])('λ por xG pedido sem xG cai para Forças Relativas, sem erro (%s)', async (modelo) => {
+      const { res, json } = await chamar(`modelo=${modelo}&lambdaMethod=XG`, montarJogos())
+
+      expect(res.status).toBe(200)
+      expect(json.data.lambdaFallback).toBe(true)
+      expect(json.data.lambdaMethodAtivo).toBe('FORCAS_RELATIVAS')
+      expect(json.data.lambdas.home).toBeCloseTo(json.data.todosLambdas.forcasRelativas.lambdaH, 10)
+      expect(json.data.avisoXg).toContain('Forças Relativas')
+    })
+
+    it('liga sem xG projeta com o aviso da liga', async () => {
+      const { json } = await chamar('modelo=AUTO', montarJogos({ comXg: 0, ligaComXg: false }))
+
+      expect(json.data.previsaoDisponivel).toBe(true)
+      expect(json.data.xgDisponivel).toBe(false)
+      expect(json.data.avisoXg).toContain('a liga tem 0 jogos com xG')
+    })
+
+    it('com xG suficiente nada muda: xG disponível e sem aviso', async () => {
+      const { json } = await chamar('modelo=DIXON_COLES&lambdaMethod=XG', montarJogos({ comXg: 4 }))
+
+      expect(json.data.xgDisponivel).toBe(true)
+      expect(json.data.avisoXg).toBeNull()
+      expect(json.data.lambdaMethodAtivo).toBe('XG')
+      expect(json.data.mediasHomeXG.jogosCasa).toBe(4)
+    })
+
+    it('falta de jogos com gols continua recusando, com a mensagem dos 4 jogos', async () => {
+      const { res, json } = await chamar('modelo=AUTO', montarJogos({ porMando: 3 }))
+
+      expect(res.status).toBe(200)
+      expect(json.data.previsaoDisponivel).toBe(false)
+      expect(json.data.motivoIndisponivel).toBe(
+        'O modelo exige ao menos 4 jogos em casa e 4 fora de cada time. ' +
+        'Mandante: 3 em casa / 3 fora · Visitante: 3 em casa / 3 fora.'
+      )
+    })
+
+    it('outro erro no cálculo mostra o motivo real, não a mensagem dos 4 jogos', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const spy = vi.spyOn(analytics, 'calcularTodosLambdas').mockImplementationOnce(() => {
+        throw new Error('falha simulada no λ')
+      })
+      const { res, json } = await chamar('modelo=POISSON', montarJogos())
+
+      expect(res.status).toBe(200)
+      expect(json.data.previsaoDisponivel).toBe(false)
+      expect(json.data.motivoIndisponivel).toBe('Não foi possível calcular a projeção: falha simulada no λ')
+      expect(log).toHaveBeenCalled()
+      spy.mockRestore()
+      log.mockRestore()
+    })
+  })
 })

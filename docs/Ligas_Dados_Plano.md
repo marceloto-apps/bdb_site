@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5), com a rotina da 6 na VPS e o site publicado; etapa 7 e parte A da 8 (site) feitas no branch, sem publicação; falta a parte B da 8 (ingest).** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5), com a rotina da 6 na VPS e o site publicado; etapa 7 e parte A da 8 (site) feitas no branch, sem publicação; parte B da 8 (ingest) feita em branch, ainda não está na VPS.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -108,7 +108,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 5. Derivadas — **feita** (§5.5) | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts`, em `bdb_ingest/src/lib/site-stats.ts` e na carga do Laboratório; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
 | 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
-| 8. Temporada nova — **parte A (site) feita** (§5.8); falta a B (ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
+| 8. Temporada nova — **feita** (§5.8 no site, §5.9 no ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
 | 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
 | 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
@@ -380,9 +380,26 @@ leitura: Premier League, Championship e Brasileirão com página e rotas iguais 
 
 **Fica para depois:**
 
-- Os 6 times do Clausura que não estão na agenda (Chivas, Monterrey, Pachuca, Puebla, Tijuana e Toluca): parte B.
+- Os 6 times do Clausura que não estão na agenda (Chivas, Monterrey, Pachuca, Puebla, Tijuana e Toluca): resolvido na parte B (§5.9).
 - Jogador do Clausura: a estatística por partida parou em 11/10/2026 (D3); a aba avisa a data.
 - As 6 partidas do Clausura aparecem às 12:00, que é "hora não informada": etapa 9.
 
 **Pendências das etapas 5 e 6, conferidas em 26/12/2026, 22:50 UTC:** o job do Laboratório de 27/12, 09:30, ainda não tinha rodado. O calendário
 do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`. As 30 marcas continuam, sem jogo novo.
+
+### 5.9 Etapa 8, parte B (26/12/2026, bdb_ingest; ainda não está na VPS)
+
+Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.14. O site não muda: a lista de times continua saindo dos jogos.
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Clausura 2027 em 26/12 (simulação) | 6 jogos, 12 times | 9 jogos, 18 times |
+| MLS 2027 no dia 07/02 (simulação) | 9 jogos, 18 times | 28 jogos, 30 times |
+| Anterior ainda com jogo quando a nova nasce | duas correntes, sem volta | a anterior segue; a nova assume quando ela acaba |
+
+- **Lista de times:** a temporada que ainda não começou lê o calendário até a estreia do último time, no máximo 30 dias. `TeamSeason` foi
+  descartada: os 6 times faltavam por um dia de horizonte, e a tabela pediria gravação, limpeza e leitura próprias.
+- **Virada:** não há janela sem temporada corrente. A janela com duas existia no código, mas não ocorreu em nenhuma das 235 viradas do histórico.
+- **O Clausura se completaria sozinho** na rodada das 13:20 (Brasília) de 27/12, quando 10/01 entra nos 14 dias. O ganho é para as próximas ligas.
+- **Fica para a etapa 9:** 14 times promovidos sem vínculo deixam a lista incompleta em 8 ligas de 2027. Dois já estão no cadastro. A primeira liga é a
+  Colômbia, que nasce em 09/01.

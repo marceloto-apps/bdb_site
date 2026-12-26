@@ -309,10 +309,8 @@ export function calcularDispersaoMetrica(
 // Consolidação a nível liga (gols + xG)
 // ─────────────────────────────────────────────────────────────────────
 
-function gerarSugestaoFinal(
-  gols: ResultadoDispersaoMetrica,
-  xg: ResultadoDispersaoMetrica | null,
-): ResultadoDispersaoLiga['sugestaoFinal'] {
+// Só os gols decidem: o xG é contínuo e não tem veredito (calcularDispersaoMetrica devolve null).
+function gerarSugestaoFinal(gols: ResultadoDispersaoMetrica): ResultadoDispersaoLiga['sugestaoFinal'] {
   const vc = gols.condicional.veredito
   const dist = gols.condicional.distribuicaoSugerida
 
@@ -345,10 +343,6 @@ function gerarSugestaoFinal(
     explicacao = 'Agregado e condicional concordam: Poisson é adequada.'
   }
 
-  if (xg && xg.condicional.veredito !== vc) {
-    explicacao += ` (Observação: o xG aponta "${xg.condicional.veredito}" condicional — métrica suavizada tende a underdispersion.)`
-  }
-
   return { distribuicao: dist, confianca, explicacao }
 }
 
@@ -359,7 +353,7 @@ export function consolidarDispersaoLiga(
   return {
     gols,
     xg,
-    sugestaoFinal: gerarSugestaoFinal(gols, xg),
+    sugestaoFinal: gerarSugestaoFinal(gols),
   }
 }
 

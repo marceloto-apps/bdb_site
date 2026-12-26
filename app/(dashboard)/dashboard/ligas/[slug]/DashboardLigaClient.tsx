@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from 'react'
 import { useLeagueFilters } from '@/lib/hooks/useLeagueFilters'
+import { useBuscaCancelavel } from '@/lib/hooks/useBuscaCancelavel'
+import { buscarDados, FalhaBusca, textoDaFalha } from '@/lib/ligas/busca-confronto'
 import { SeletorConfronto } from '@/components/ligas/SeletorConfronto'
 import { SeloTemporada } from '@/components/ligas/SeloTemporada'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
@@ -25,6 +27,7 @@ import Link from 'next/link'
 import { TimeOption, ModoModelo, PrevisaoState, MapaValorResponse, DispersaoLigaResponse, AmostraConfronto } from '@/types/liga'
 import { ContadorAmostra } from '@/components/ligas/ContadorAmostra'
 import { AvisoPrevisaoIndisponivel } from '@/components/ligas/AvisoPrevisaoIndisponivel'
+import { ErroBusca } from '@/components/ligas/ErroBusca'
 import { TabOddsProfit } from '@/components/ligas/partida/TabOddsProfit'
 import { TabGolsXg } from '@/components/ligas/partida/TabGolsXg'
 import { TabEscanteiosCartoes } from '@/components/ligas/partida/TabEscanteiosCartoes'
@@ -43,6 +46,13 @@ interface PartidaSerializada {
   ftag: number
   homeTeamName: string
   awayTeamName: string
+}
+
+interface EstatisticasState {
+  homeStats: any
+  awayStats: any
+  notaXg?: string | null
+  amostra?: AmostraConfronto
 }
 
 interface DashboardLigaClientProps {
@@ -72,16 +82,21 @@ export function DashboardLigaClient({
   const [previsao, setPrevisao] = useState<PrevisaoState | null>(null)
   const [mapaValor, setMapaValor] = useState<MapaValorResponse | null>(null)
   const [oddsMercado, setOddsMercado] = useState<OddsMercado | null>(null)
-  const [estatisticas, setEstatisticas] = useState<{ homeStats: any, awayStats: any, notaXg?: string | null, amostra?: AmostraConfronto } | null>(null)
+  const [estatisticas, setEstatisticas] = useState<EstatisticasState | null>(null)
   const [isCalculating, setIsCalculating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [semHistorico, setSemHistorico] = useState(false)
+  const [erroPrevisao, setErroPrevisao] = useState<string | null>(null)
+  const [erroEstatisticas, setErroEstatisticas] = useState<string | null>(null)
+  const [erroJogadores, setErroJogadores] = useState<string | null>(null)
   const [filtrosAbertos, setFiltrosAbertos] = useState(false)
   const [activeTab, setActiveTab] = useState('resumo')
   const [mandoContext, setMandoContext] = useState<'CASA_VISITANTE' | 'GERAL'>('CASA_VISITANTE')
   const [profitOddsType, setProfitOddsType] = useState<'opening' | 'closing'>('closing')
   const [jogadores, setJogadores] = useState<any | null>(null)
   const [isCalculatingJogadores, setIsCalculatingJogadores] = useState(false)
+
+  const buscaPrevisao = useBuscaCancelavel()
+  const buscaEstatisticas = useBuscaCancelavel()
+  const buscaJogadores = useBuscaCancelavel()
 
   // `previsao` sempre traz a parte descritiva; `projecao` só existe quando o modelo rodou
   const projecao = previsao && previsao.previsaoDisponivel !== false ? previsao : null
@@ -173,91 +188,103 @@ export function DashboardLigaClient({
     if (updates.oddsVisitante !== undefined) setters.setOddsVisitante(updates.oddsVisitante)
   }
 
-  const fetchJogadores = async (homeId: string, awayId: string, refConfronto: any) => {
+  /** Nada do confronto anterior fica na tela, nem chega depois: as buscas no ar são canceladas. */
+  const limparConfronto = () => {
+    buscaPrevisao.cancelar()
+    buscaEstatisticas.cancelar()
+    buscaJogadores.cancelar()
+    setPrevisao(null)
+    setEstatisticas(null)
+    setJogadores(null)
+    setOddsMercado(null)
+    setErroPrevisao(null)
+    setErroEstatisticas(null)
+    setErroJogadores(null)
+    setIsCalculating(false)
+    setIsCalculatingJogadores(false)
+  }
+
+  const fetchJogadores = async (homeId: string, awayId: string, refConfronto?: PrevisaoState['confronto']) => {
+    const signal = buscaJogadores.iniciar()
     setIsCalculatingJogadores(true)
+    setErroJogadores(null)
     try {
       const params = new URLSearchParams()
       params.set('temporada', liga.temporada)
       params.set('time', `${homeId},${awayId}`)
-      
-      if (refConfronto?.utcDate) {
-        params.set('dataPartida', refConfronto.utcDate)
-      } else if (refConfronto?.round) {
-        params.set('rodada', refConfronto.round.toString())
-      } else {
-        params.set('dataPartida', new Date().toISOString())
-      }
+      params.set('dataPartida', refConfronto?.utcDate ?? new Date().toISOString())
 
-      const res = await fetch(`/api/ligas/${liga.slug}/jogadores?${params}`)
-      if (res.ok) {
-        const json = await res.json()
-        setJogadores(json.data)
-      } else {
-        console.error('Erro ao buscar estatísticas dos jogadores')
-        setJogadores(null)
-      }
+      const dados = await buscarDados<any>(`/api/ligas/${liga.slug}/jogadores?${params}`, signal)
+      if (!signal.aborted) setJogadores(dados)
     } catch (err) {
-      console.error('Erro de conexão ao buscar jogadores', err)
+      if (signal.aborted) return
+      console.error('Erro ao buscar jogadores', err)
       setJogadores(null)
+      setErroJogadores(textoDaFalha(err))
     } finally {
-      setIsCalculatingJogadores(false)
+      if (!signal.aborted) setIsCalculatingJogadores(false)
+    }
+  }
+
+  // Da liga, não do confronto: não entra no cancelamento, e a falha dele não é falha da previsão
+  const fetchMapaValor = async () => {
+    try {
+      const res = await fetch(`/api/ligas/${liga.slug}/mapa-valor`)
+      const json = await res.json()
+      if (res.ok) setMapaValor(json.data)
+    } catch (err) {
+      console.error('Erro ao buscar mapa de valor', err)
     }
   }
 
   const fetchPrevisao = async (paramsObj: Record<string, string>) => {
+    const signal = buscaPrevisao.iniciar()
     setIsCalculating(true)
-    setError(null)
-    setSemHistorico(false)
+    setErroPrevisao(null)
+    let confronto: PrevisaoState['confronto']
     try {
-      const params = new URLSearchParams(paramsObj)
-      const res = await fetch(`/api/ligas/${liga.slug}/previsao?${params}`)
-      // Um 5xx da plataforma (timeout, etc.) pode não vir em JSON
-      const json = await res.json().catch(() => null)
-      if (!res.ok || !json?.data) {
-        if (res.status >= 500 || res.status === 404 || !json) {
-          // Falha ao montar o confronto: não há o que mostrar. Limpa o cálculo anterior para
-          // não deixar números de outro confronto na tela e avisa no lugar do conteúdo.
-          setPrevisao(null)
-          setSemHistorico(true)
-        } else {
-          setError(json.message || json.error || 'Erro desconhecido')
-        }
-        return
-      }
-      setPrevisao(json.data)
-
-      // Buscar aba de jogadores automaticamente
-      if (paramsObj.homeTeamId && paramsObj.awayTeamId) {
-        fetchJogadores(paramsObj.homeTeamId, paramsObj.awayTeamId, json.data.confronto)
-      }
-
-      if (!mapaValor) {
-        const resMapa = await fetch(`/api/ligas/${liga.slug}/mapa-valor`)
-        const jsonMapa = await resMapa.json()
-        if (resMapa.ok) {
-          setMapaValor(jsonMapa.data)
-        }
-      }
-    } catch {
-      setError('Erro de conexão ao calcular previsão')
+      const dados = await buscarDados<PrevisaoState>(`/api/ligas/${liga.slug}/previsao?${new URLSearchParams(paramsObj)}`, signal)
+      if (signal.aborted) return
+      setPrevisao(dados)
+      confronto = dados.confronto
+      if (!mapaValor) fetchMapaValor()
+    } catch (err) {
+      if (signal.aborted) return
+      console.error('Erro ao calcular previsão', err)
+      setErroPrevisao(textoDaFalha(err))
+      // Pedido recusado mantém o cálculo que está na tela, que é deste mesmo confronto
+      if (!(err instanceof FalhaBusca && err.recusada)) setPrevisao(null)
     } finally {
-      setIsCalculating(false)
+      if (!signal.aborted) setIsCalculating(false)
+    }
+
+    // Vem depois só pela data do confronto; sem ela (previsão falhou) vale a de hoje
+    if (paramsObj.homeTeamId && paramsObj.awayTeamId) {
+      fetchJogadores(paramsObj.homeTeamId, paramsObj.awayTeamId, confronto)
     }
   }
 
   const fetchEstatisticas = async (paramsObj: Record<string, string>, contextStr: 'CASA_VISITANTE' | 'GERAL', oddsTypeStr?: 'opening' | 'closing') => {
+    const signal = buscaEstatisticas.iniciar()
+    setErroEstatisticas(null)
     try {
       const params = new URLSearchParams(paramsObj)
       params.set('mandoContext', contextStr)
       params.set('profitOddsType', oddsTypeStr || profitOddsType)
-      const resEst = await fetch(`/api/ligas/${liga.slug}/estatisticas?${params}`)
-      if (resEst.ok) {
-        const jsonEst = await resEst.json()
-        setEstatisticas(jsonEst.data)
-      }
+      const dados = await buscarDados<EstatisticasState>(`/api/ligas/${liga.slug}/estatisticas?${params}`, signal)
+      if (!signal.aborted) setEstatisticas(dados)
     } catch (err) {
+      if (signal.aborted) return
       console.error('Erro ao buscar estatísticas', err)
+      setEstatisticas(null)
+      setErroEstatisticas(textoDaFalha(err))
     }
+  }
+
+  // O mesmo mando vale para o gráfico de evolução e para as abas de estatística
+  const trocarMando = (contexto: 'CASA_VISITANTE' | 'GERAL') => {
+    setMandoContext(contexto)
+    fetchEstatisticas(queryParams, contexto)
   }
 
   const handleCalcularComFiltros = () => {
@@ -281,7 +308,6 @@ export function DashboardLigaClient({
 
   const handleLimparFiltros = () => {
     resetFiltros()
-    setError(null)
     // Recalcular com filtros limpos (apenas times + modelo + lambda)
     const cleanParams: Record<string, string> = {}
     if (filtros.homeTeamId) cleanParams.homeTeamId = filtros.homeTeamId
@@ -307,6 +333,15 @@ export function DashboardLigaClient({
       fetchPrevisao(newParams)
     }
   }
+
+  /** Conteúdo das abas que dependem de /estatisticas: dados, erro com nova tentativa ou carregando. */
+  const abaEstatisticas = (conteudo: (e: EstatisticasState) => React.ReactNode) =>
+    estatisticas ? conteudo(estatisticas)
+      : erroEstatisticas ? (
+        <ErroBusca oQue="as estatísticas" motivo={erroEstatisticas} onTentarDeNovo={() => fetchEstatisticas(queryParams, mandoContext)} />
+      ) : (
+        <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>
+      )
 
   return (
     <div className="space-y-6">
@@ -343,7 +378,7 @@ export function DashboardLigaClient({
         onConfrontoDefinido={(mandanteId, visitanteId) => {
           handleFiltrosChange({ homeTeamId: mandanteId, awayTeamId: visitanteId })
           resetFiltros()
-          setSemHistorico(false)
+          limparConfronto()
           setFiltrosAbertos(false)
         }}
         onCalcular={handleCalcularInicial}
@@ -351,16 +386,16 @@ export function DashboardLigaClient({
       />
 
 
-      {/* Mensagem de erro global */}
-      {error && (
+      {/* Pedido recusado: o cálculo anterior deste confronto segue na tela */}
+      {erroPrevisao && previsao && (
         <Alert variant="destructive" className="animate-in fade-in duration-300">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{erroPrevisao}</AlertDescription>
         </Alert>
       )}
 
       {/* Conteúdo */}
-      {previsao ? (
+      {previsao || isCalculating || erroPrevisao ? (
         <div className="space-y-6 animate-in fade-in duration-500">
           {projecao && (
             <BannerModeloWarning 
@@ -380,8 +415,8 @@ export function DashboardLigaClient({
             isCalculando={isCalculating}
             isOpen={filtrosAbertos}
             onOpenChange={setFiltrosAbertos}
-            availableOddsCasa={previsao.oddsFaixasDisponiveisCasa}
-            availableOddsVisitante={previsao.oddsFaixasDisponiveisVisitante}
+            availableOddsCasa={previsao?.oddsFaixasDisponiveisCasa}
+            availableOddsVisitante={previsao?.oddsFaixasDisponiveisVisitante}
           />
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -400,10 +435,7 @@ export function DashboardLigaClient({
                   <Button 
                     variant={mandoContext === 'CASA_VISITANTE' ? 'default' : 'outline'} 
                     size="sm" 
-                    onClick={() => {
-                      setMandoContext('CASA_VISITANTE')
-                      fetchEstatisticas(queryParams, 'CASA_VISITANTE', profitOddsType)
-                    }}
+                    onClick={() => trocarMando('CASA_VISITANTE')}
                     className="text-xs"
                   >
                     Contexto: Casa/Fora
@@ -411,10 +443,7 @@ export function DashboardLigaClient({
                   <Button 
                     variant={mandoContext === 'GERAL' ? 'default' : 'outline'} 
                     size="sm"
-                    onClick={() => {
-                      setMandoContext('GERAL')
-                      fetchEstatisticas(queryParams, 'GERAL', profitOddsType)
-                    }}
+                    onClick={() => trocarMando('GERAL')}
                     className="text-xs"
                   >
                     Contexto: Geral
@@ -469,14 +498,21 @@ export function DashboardLigaClient({
               </div>
             )}
 
-            {activeTab === 'jogadores' && previsao.amostra?.filtrosAtivos && (
+            {activeTab === 'jogadores' && previsao?.amostra?.filtrosAtivos && (
               <p className="mb-4 text-xs text-muted-foreground animate-in fade-in">
                 Os Filtros Avançados não se aplicam às estatísticas de jogadores.
               </p>
             )}
 
             <TabsContent value="resumo" className="outline-none space-y-6">
-              <PainelMedias
+          {!previsao ? (
+            erroPrevisao ? (
+              <ErroBusca oQue="a previsão" motivo={erroPrevisao} onTentarDeNovo={() => fetchPrevisao(queryParams)} />
+            ) : (
+              <div className="text-center p-8 text-muted-foreground animate-pulse">Calculando previsão...</div>
+            )
+          ) : (<>
+          <PainelMedias
             medias={previsao.medias}
             forcas={previsao.forcas}
             homeTeamName={nomeTimeCasa}
@@ -581,29 +617,39 @@ export function DashboardLigaClient({
               awayTeamId={filtros.awayTeamId!}
               homeTeamName={nomeTimeCasa}
               awayTeamName={nomeTimeVisitante}
+              mando={mandoContext}
+              onMandoChange={trocarMando}
+              semCorteDeOdds={!amostraEvolucao && Boolean(queryParams.oddsCasaFaixas || queryParams.oddsVisFaixas)}
             />
           </div>
+          </>)}
             </TabsContent>
 
             <TabsContent value="odds" className="outline-none mt-6">
-              {estatisticas ? <TabOddsProfit homeStats={estatisticas.homeStats} awayStats={estatisticas.awayStats} oddsType={profitOddsType} /> : <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>}
+              {abaEstatisticas(e => <TabOddsProfit homeStats={e.homeStats} awayStats={e.awayStats} oddsType={profitOddsType} />)}
             </TabsContent>
 
             <TabsContent value="gols" className="outline-none mt-6">
-              {estatisticas ? <TabGolsXg homeStats={estatisticas.homeStats} awayStats={estatisticas.awayStats} notaXg={estatisticas.notaXg} /> : <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>}
+              {abaEstatisticas(e => <TabGolsXg homeStats={e.homeStats} awayStats={e.awayStats} notaXg={e.notaXg} />)}
             </TabsContent>
 
             <TabsContent value="escanteios" className="outline-none mt-6">
-              {estatisticas ? <TabEscanteiosCartoes homeStats={estatisticas.homeStats} awayStats={estatisticas.awayStats} /> : <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>}
+              {abaEstatisticas(e => <TabEscanteiosCartoes homeStats={e.homeStats} awayStats={e.awayStats} />)}
             </TabsContent>
 
             <TabsContent value="overunder" className="outline-none mt-6">
-              {estatisticas ? <TabOverUnder homeStats={estatisticas.homeStats} awayStats={estatisticas.awayStats} /> : <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas...</div>}
+              {abaEstatisticas(e => <TabOverUnder homeStats={e.homeStats} awayStats={e.awayStats} />)}
             </TabsContent>
 
             <TabsContent value="jogadores" className="outline-none mt-6">
                {isCalculating || isCalculatingJogadores ? (
                  <div className="text-center p-8 text-muted-foreground animate-pulse">Carregando estatísticas dos jogadores...</div>
+               ) : erroJogadores ? (
+                 <ErroBusca
+                   oQue="os jogadores"
+                   motivo={erroJogadores}
+                   onTentarDeNovo={() => fetchJogadores(filtros.homeTeamId!, filtros.awayTeamId!, previsao?.confronto)}
+                 />
                ) : jogadores ? (
                  <TabJogadores homeStats={jogadores.home} awayStats={jogadores.away} coverage={jogadores.coverage} atualizacao={jogadores.atualizacao} />
                ) : (
@@ -612,20 +658,14 @@ export function DashboardLigaClient({
             </TabsContent>
           </Tabs>
         </div>
-      ) : semHistorico ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed rounded-lg bg-muted/20 animate-in fade-in">
-          <AlertCircle className="w-6 h-6 text-yellow-500 mb-3" />
-          <h3 className="text-lg font-semibold mb-2">Nenhum histórico disponível</h3>
-          <p className="text-muted-foreground max-w-md">
-            Não encontramos histórico de jogos para analisar {nomeTimeCasa && nomeTimeVisitante ? `${nomeTimeCasa} x ${nomeTimeVisitante}` : 'este confronto'} nesta
-            temporada. Tente outro confronto ou volte mais tarde, quando houver jogos registrados.
-          </p>
-        </div>
       ) : (
         <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed rounded-lg bg-muted/20">
-          <h3 className="text-lg font-semibold mb-2">Confronto não definido</h3>
+          <h3 className="text-lg font-semibold mb-2">
+            {nomeTimeCasa && nomeTimeVisitante ? `${nomeTimeCasa} x ${nomeTimeVisitante}` : 'Confronto não definido'}
+          </h3>
           <p className="text-muted-foreground max-w-md">
-            Selecione o mandante e o visitante no painel acima e clique em &quot;Calcular Previsão&quot; para visualizar os dados.
+            {nomeTimeCasa && nomeTimeVisitante ? 'Clique' : 'Selecione o mandante e o visitante no painel acima e clique'} em
+            &quot;Calcular Previsão&quot; para visualizar os dados.
           </p>
         </div>
       )}

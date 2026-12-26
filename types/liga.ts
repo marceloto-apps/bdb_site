@@ -103,6 +103,8 @@ export interface PrevisaoResponse {
   oddsFaixasDisponiveisCasa: boolean[]
   oddsFaixasDisponiveisVisitante: boolean[]
   amostra?: AmostraConfronto
+  /** Próximo jogo entre os dois, se houver na agenda */
+  confronto?: { id: string; round: number | null; utcDate: string } | null
 
   modeloSelecionado?: ModeloEstatistico
   rankingModelos?: ModeloRanking[]
@@ -144,7 +146,7 @@ export type PrevisaoIndisponivel = Pick<
   PrevisaoResponse,
   | 'medias' | 'forcas' | 'xgDisponivel' | 'xgJogosDisponiveis' | 'notaXg'
   | 'mediasHomeXG' | 'mediasAwayXG' | 'forcasHomeXG' | 'forcasAwayXG' | 'ligaMediasXG'
-  | 'oddsFaixasDisponiveisCasa' | 'oddsFaixasDisponiveisVisitante' | 'amostra'
+  | 'oddsFaixasDisponiveisCasa' | 'oddsFaixasDisponiveisVisitante' | 'amostra' | 'confronto'
 > & {
   previsaoDisponivel: false
   motivoIndisponivel: string

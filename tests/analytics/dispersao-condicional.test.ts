@@ -3,6 +3,7 @@ import {
   calcularDispersaoMetrica,
   classificarDispersao,
   classificarDispersaoResiduos,
+  consolidarDispersaoLiga,
   mediaVariancia,
 } from '@/lib/analytics/dispersao-condicional'
 
@@ -113,6 +114,21 @@ describe('Dispersão condicional', () => {
   })
 
   // --- Novos Testes de Coeficiente de Variação (CV) ---
+
+  it('a sugestão do motor não fala em "null": o xG não tem veredito', () => {
+    const cenarios = {
+      POISSON: { obs: [2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 1, 1, 1, 1], lam: Array(20).fill(1) },
+      COM_POISSON: { obs: Array(60).fill(2), lam: Array(60).fill(2) },
+      NB: { obs: Array.from({ length: 60 }, (_, i) => (i % 4 === 0 ? 6 : 0)), lam: Array(60).fill(1.5) },
+    }
+    for (const [distribuicao, { obs, lam }] of Object.entries(cenarios)) {
+      const gols = calcularDispersaoMetrica(obs, lam, 4, 'GOLS')
+      const xg = calcularDispersaoMetrica(obs.map(o => o + 0.3), lam, 4, 'XG')
+      const { sugestaoFinal } = consolidarDispersaoLiga(gols, xg)
+      expect(sugestaoFinal.distribuicao).toBe(distribuicao)
+      expect(sugestaoFinal.explicacao).not.toMatch(/null|undefined/)
+    }
+  })
 
   it('xG agregado retorna tipo CV e veredito null', () => {
     const obs = [0.5, 1.5, 2.0, 0.7, 1.2]

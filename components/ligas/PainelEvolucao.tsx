@@ -1,11 +1,14 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { LineChart as LineChartIcon } from 'lucide-react'
 import { notaFontesXg, type FonteXg } from '@/lib/analytics/xg-jogo'
+import type { ContextoMando } from '@/lib/analytics/amostra'
+import { diaMes, eixoEvolucao } from '@/lib/ligas/evolucao'
 import { NotaFonteXg } from './NotaFonteXg'
 
 interface PartidaStats {
@@ -39,9 +42,20 @@ interface PainelEvolucaoProps {
   awayTeamId: string
   homeTeamName: string
   awayTeamName: string
+  mando: ContextoMando
+  onMandoChange: (mando: ContextoMando) => void
+  /** Há filtro de odds, mas os jogos dele ainda não vieram do servidor (ou a busca falhou) */
+  semCorteDeOdds?: boolean
 }
 
-export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTeamId, homeTeamName, awayTeamName }: PainelEvolucaoProps) {
+const COR_MANDANTE = '#10b981'
+const COR_VISITANTE = '#3b82f6'
+
+const jogos = (n: number) => `${n} ${n === 1 ? 'jogo' : 'jogos'}`
+
+export function PainelEvolucao({
+  partidasHome, partidasAway, homeTeamId, awayTeamId, homeTeamName, awayTeamName, mando, onMandoChange, semCorteDeOdds
+}: PainelEvolucaoProps) {
   const [visao, setVisao] = useState<'ambos' | 'home' | 'away'>('ambos')
   const [evento, setEvento] = useState<'gols' | 'xg' | 'gols_por_xg' | 'escanteios' | 'cartoes'>('gols')
   const [metrica, setMetrica] = useState<'todos' | 'favor' | 'contra' | 'total'>('todos')
@@ -57,10 +71,11 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
       const matchAway = partidasAway[i] || null
 
       const getEventValues = (match: any, isHomeTeam: boolean) => {
-        if (!match) return { marcados: null, sofridos: null, total: null, adv: '', rodada: null }
+        if (!match) return { marcados: null, sofridos: null, total: null, adv: '', quando: '' }
         
         const isHome = match.homeTeamId === (isHomeTeam ? homeTeamId : awayTeamId)
-        const adv = isHome ? (match.awayTeamName || 'Adversário') : (match.homeTeamName || 'Adversário')
+        const adv = (isHome ? match.awayTeamName : match.homeTeamName) || 'Adversário'
+        const quando = `${isHome ? 'em casa' : 'fora'} · ${match.round ? `Rodada ${match.round} · ` : ''}${diaMes(match.utcDate)}`
         
         let marcados = null
         let sofridos = null
@@ -121,30 +136,33 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
           }
         }
 
-        return { marcados, sofridos, total, adv, rodada: match.round }
+        return { marcados, sofridos, total, adv, quando }
       }
 
       const valuesHome = getEventValues(matchHome, true)
       const valuesAway = getEventValues(matchAway, false)
 
       chartData.push({
-        rodada: i + 1, // Representa o índice da partida sequencial (Partida 1, 2, 3...)
+        jogo: i + 1, // Sequência de cada time; a rodada ou a data dele está no eixo
         golsMarcadosHome: valuesHome.marcados,
         golsSofridosHome: valuesHome.sofridos,
         totalHome: valuesHome.total,
         advHome: valuesHome.adv,
-        rodadaHome: valuesHome.rodada,
+        quandoHome: valuesHome.quando,
         
         golsMarcadosAway: valuesAway.marcados,
         golsSofridosAway: valuesAway.sofridos,
         totalAway: valuesAway.total,
         advAway: valuesAway.adv,
-        rodadaAway: valuesAway.rodada
+        quandoAway: valuesAway.quando
       })
     }
 
     return chartData
   }, [partidasHome, partidasAway, homeTeamId, awayTeamId, evento])
+
+  const eixo = useMemo(() => eixoEvolucao(partidasHome, partidasAway), [partidasHome, partidasAway])
+  const duasLinhas = visao === 'ambos' && !eixo.coincidem
 
   // Só os jogos que estão no gráfico; o confronto direto pode vir nas duas listas
   const notaXg = useMemo(() => {
@@ -201,6 +219,31 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
     return `Total Gols/xG (${awayTeamName})`
   }, [evento, awayTeamName])
 
+  const seletorMando = (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+      <p className="text-sm text-muted-foreground">
+        {mando === 'CASA_VISITANTE'
+          ? `Mostrando só ${homeTeamName} em casa (${jogos(partidasHome.length)}) e ${awayTeamName} fora (${jogos(partidasAway.length)}).`
+          : `Mostrando todos os jogos de ${homeTeamName} (${partidasHome.length}) e ${awayTeamName} (${partidasAway.length}), em casa e fora.`}
+        {semCorteDeOdds && ' O filtro de odds não está aplicado neste gráfico.'}
+      </p>
+      <div className="flex gap-2 shrink-0">
+        {([['CASA_VISITANTE', 'Casa/Fora'], ['GERAL', 'Todos os jogos']] as const).map(([valor, rotulo]) => (
+          <Button
+            key={valor}
+            variant={mando === valor ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={mando === valor}
+            onClick={() => onMandoChange(valor)}
+            className="text-xs"
+          >
+            {rotulo}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+
   if (data.length === 0) {
     return (
       <Card className="flex flex-col h-full bg-card shadow-sm">
@@ -210,12 +253,29 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
             Evoluções por Partida
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 p-6 flex items-center justify-center">
-          <p className="text-muted-foreground">Sem dados suficientes para gerar o gráfico.</p>
+        <CardContent className="flex-1 p-4 md:p-6">
+          {seletorMando}
+          <p className="py-6 text-center text-muted-foreground">Sem dados suficientes para gerar o gráfico.</p>
         </CardContent>
       </Card>
     )
   }
+
+  // Rótulo de cada time no ponto. Com os dois no gráfico em rodadas diferentes, uma linha para cada um
+  const linhasDoPonto = (jogo: number) => {
+    const ponto = eixo.pontos[jogo - 1]
+    if (!ponto) return []
+    if (duasLinhas) return [{ texto: ponto.mandante, cor: COR_MANDANTE }, { texto: ponto.visitante, cor: COR_VISITANTE }]
+    return [{ texto: visao === 'away' ? ponto.visitante : ponto.mandante, cor: 'hsl(var(--muted-foreground))' }]
+  }
+
+  const renderTick = ({ x, y, payload }: any) => (
+    <text x={x} y={y} textAnchor="middle" fontSize={11}>
+      {linhasDoPonto(payload.value).map((linha, i) => (
+        <tspan key={i} x={x} dy={i === 0 ? 10 : 14} fill={linha.cor}>{linha.texto ?? '–'}</tspan>
+      ))}
+    </text>
+  )
 
   // Custom Tooltip para dark mode e dados extras
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -248,7 +308,7 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
                     </span>
                   )}
                   <span className="text-muted-foreground/80 mt-0.5 col-span-2">
-                    vs {payload[0]?.payload.advHome || '-'} {payload[0]?.payload.rodadaHome ? `(Rodada ${payload[0]?.payload.rodadaHome})` : ''}
+                    {payload[0]?.payload.advHome ? `vs ${payload[0].payload.advHome} · ${payload[0].payload.quandoHome}` : 'Sem jogo neste ponto'}
                   </span>
                 </div>
               </div>
@@ -276,7 +336,7 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
                     </span>
                   )}
                   <span className="text-muted-foreground/80 mt-0.5 col-span-2">
-                    vs {payload[0]?.payload.advAway || '-'} {payload[0]?.payload.rodadaAway ? `(Rodada ${payload[0]?.payload.rodadaAway})` : ''}
+                    {payload[0]?.payload.advAway ? `vs ${payload[0].payload.advAway} · ${payload[0].payload.quandoAway}` : 'Sem jogo neste ponto'}
                   </span>
                 </div>
               </div>
@@ -329,13 +389,17 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
       </CardHeader>
       
       <CardContent className="p-4 md:p-6 w-full">
+        {seletorMando}
         <div className="h-[300px] md:h-[400px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
               <XAxis 
-                dataKey="rodada" 
-                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} 
+                dataKey="jogo"
+                tick={renderTick}
+                height={duasLinhas ? 40 : 26}
+                // Só para o Recharts medir a largura e pular rótulos que não cabem
+                tickFormatter={(jogo) => linhasDoPonto(jogo).map(l => l.texto ?? '').sort((a, b) => b.length - a.length)[0] ?? ''}
                 tickLine={false}
                 axisLine={{ stroke: 'hsl(var(--border))' }}
               />
@@ -445,6 +509,15 @@ export function PainelEvolucao({ partidasHome, partidasAway, homeTeamId, awayTea
             </LineChart>
           </ResponsiveContainer>
         </div>
+        <p className="mt-1 mb-2 text-center text-xs text-muted-foreground">
+          {eixo.tipo === 'RODADA' ? 'Rodada' : 'Data'} de cada jogo
+          {duasLinhas && (
+            <>
+              : <span style={{ color: COR_MANDANTE }}>{homeTeamName}</span> em cima,{' '}
+              <span style={{ color: COR_VISITANTE }}>{awayTeamName}</span> embaixo
+            </>
+          )}
+        </p>
         <NotaFonteXg nota={notaXg} />
       </CardContent>
     </Card>

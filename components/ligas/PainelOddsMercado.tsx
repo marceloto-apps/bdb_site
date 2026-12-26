@@ -112,6 +112,9 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
       return
     }
 
+    // Resposta de outro confronto, casa ou tipo de odd não pode sobrescrever a atual
+    let vigente = true
+
     const fetchOdds = async () => {
       // Se já temos no cache, usa do cache
       if (oddsCache.current[cacheKey]) {
@@ -157,7 +160,8 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
             message: null,
             apiMatchInfo: matchInfo
           }
-          
+          if (!vigente) return
+
           setApiMatchInfo(matchInfo)
           setMessage(null)
 
@@ -175,7 +179,8 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
             message: msg,
             apiMatchInfo: null
           }
-          
+          if (!vigente) return
+
           setMessage(msg)
           setApiMatchInfo(null)
           
@@ -190,14 +195,19 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
           }
         }
       } catch (error) {
+        if (!vigente) return
         console.error("Erro ao buscar odds de mercado", error)
         setMessage("Erro de conexão ao buscar odds.")
       } finally {
-        setIsLoading(false)
+        if (vigente) setIsLoading(false)
       }
     }
 
     fetchOdds()
+    return () => {
+      vigente = false
+      setIsLoading(false)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, homeTeamId, awayTeamId, bookmaker, oddsType])
 

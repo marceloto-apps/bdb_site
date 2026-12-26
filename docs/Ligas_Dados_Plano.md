@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5); rotina da 6 na VPS; site publicado.** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5), com a rotina da 6 na VPS e o site publicado; etapa 7 feita no branch, sem publicação.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -107,7 +107,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 4. Completar o resto da transição — **feita** (§5.4) | ingest | 1º tempo, `MatchStats` ausente e faltas onde estavam nulos; valores de 120 min e 0-0 falsos anulados; os 16 jogos parados resolvidos; rodada fica nula (a fonte não tem, §5.4) | nulos por liga antes e depois; nada da TheStatsAPI sobrescrito | — |
 | 5. Derivadas — **feita** (§5.5) | site + ingest | regra da etapa 3 (`lib/analytics/xg-jogo.ts`) em `scripts/backfill-team-stats.ts`, em `bdb_ingest/src/lib/site-stats.ts` e na carga do Laboratório; recálculo com backup | 200 linhas conferidas iguais entre os dois códigos; Laboratório com xG depois de 15/10 | 3, 4 |
 | 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
-| 7. Tela do confronto | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; 16 jogos visíveis em "Todos" | — |
+| 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
 | 8. Temporada nova | site + ingest | lista de times pela agenda e pelo elenco da temporada, não pelos jogos disputados; só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
 | 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
@@ -294,3 +294,39 @@ agenda. Isso separa recesso (24 a 200 jogos futuros no calendário) de encerrame
 - Ykkösliiga: faltam no banco os 2 jogos da repescagem (22 e 25/10/2026); a data mostrada é 17/10.
 - As temporadas antigas (não correntes) não foram marcadas; nenhuma tela lê.
 - Liga em andamento cujos jogos não têm rodada segue com a lista vazia (etapa 9).
+
+### 5.7 Etapa 7 (26/12/2026, bdb_site; ainda não publicada)
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Trocar de confronto | previsão, estatísticas e jogadores do anterior ficavam até o novo cálculo; o botão travava em "Calculando" | tudo é limpo na hora, o botão volta a valer |
+| Resposta atrasada | sobrescrevia a do confronto novo | cancelada e, se chegar, ignorada |
+| Falha de estatísticas | "Carregando estatísticas..." para sempre | erro na aba, com "Tentar de novo" |
+| Falha de jogadores | "não disponíveis para este confronto" | erro na aba, com "Tentar de novo" |
+| Falha da previsão (5xx ou 404) | "Nenhum histórico disponível", sem nenhuma aba | erro na aba Principal; as outras abas seguem |
+| Ipswich x Brentford no gráfico | 8 pontos de cada, sem explicação, eixo 1 a 8 | 8 em Casa/Fora, com rótulo, e 17 em "Todos os jogos", com a rodada no eixo |
+| "null" na sugestão do motor | 72 das 88 ligas | nenhuma |
+
+- **Uma busca viva por vez:** `lib/hooks/useBuscaCancelavel.ts` e `lib/ligas/busca-confronto.ts`. Vale também dentro do mesmo confronto
+  (trocar o mando ou o modelo duas vezes seguidas). As odds de mercado tinham o mesmo defeito e entravam no valor esperado do confronto
+  novo: corrigido em `PainelOddsMercado`.
+- **Mando do gráfico:** é o mesmo das abas de estatística ("Contexto: Casa/Fora" e "Geral"). Trocar num lugar troca no outro, porque só o
+  servidor sabe aplicar o corte por faixa de odds nos dois casos.
+- **Eixo** (`lib/ligas/evolucao.ts`): o ponto n é o n-ésimo jogo de cada time. Se os dois estão em rodadas diferentes, cada um tem o seu
+  rótulo, na cor dele; se coincidem em todos os pontos, há um só. Basta um jogo sem rodada, ou com a rodada 0 da MLS, para o eixo inteiro
+  usar a data. Isso atinge, além de MLS, Veikkausliiga e USL League One, alguns times da USL Championship, do Canadá, da Noruega 1ª Divisão
+  e da Bolívia.
+- **"null":** o xG não tem veredito de dispersão, por ser contínuo, e `gerarSugestaoFinal` o comparava com o dos gols e escrevia o valor. A
+  observação saiu.
+
+**Fica para depois:**
+
+- Cartões no gráfico: 215 de 16.490 jogos têm `MatchStats` sem cartão, e o gráfico mostra 0.
+- Histórico de odds: trocar de casa rápido demais ainda pode mostrar a curva da casa anterior, do mesmo confronto.
+- A rota de previsão ainda responde "Nenhum histórico disponível" em qualquer erro interno; a tela deixou de usar esse texto.
+
+**Pendências das etapas 5 e 6, conferidas em 26/12/2026, 22:20 UTC:**
+
+- Etapa 5: o job de 27/12, 09:30, ainda não tinha rodado. O de 26/12 terminou sem erro.
+- Etapa 6: o calendário do Flashscore continua parado em 25/12, 12:01 UTC, e por isso Eliteserien e Bolívia seguem sem `endDate`. As 30
+  marcas continuam, e nenhuma dessas temporadas tem jogo novo.

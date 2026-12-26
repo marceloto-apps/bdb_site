@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5); rotina da 6 na VPS; o site espera a `main`.** O §1 é a fotografia de antes delas.
+> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5); rotina da 6 na VPS; site publicado.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -286,8 +286,7 @@ agenda. Isso separa recesso (24 a 200 jogos futuros no calendário) de encerrame
   ora". Estatísticas, projeções e escolha de confronto continuam iguais.
 - "Finalizada" no mapa de valor, no Backtest e no bolão fala de partida, não de temporada: nada a mudar.
 
-**Publicação:** rotina na VPS desde 26/12/2026 (`7e9f619`). O site só vai ao ar quando o branch entrar na `main`, que ainda não tem
-as etapas 1, 3, 5 e 6.
+**Publicação:** rotina na VPS desde 26/12/2026 (`7e9f619`). Site em produção desde 26/12/2026: a `main` recebeu o branch (`d8f18bd`), com as etapas 1, 3, 5 e 6.
 
 **Fica para depois:**
 

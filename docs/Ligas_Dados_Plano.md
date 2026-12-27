@@ -110,7 +110,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
 | 8. Temporada nova — **feita** (§5.8 no site, §5.9 no ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo — **parte A aprovada, falta gravar na produção** (§5.10); **parte B aprovada, falta publicar** (§5.11) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
-| 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
+| 10. Escudos e nomes — **parte A aprovada, falta gravar na produção** (§5.12); parte B em andamento | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
 | 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
 
 Fora deste plano, para depois: estudo do que a FutOdds oferece para jogador (D3) e fonte de xG para as 31
@@ -450,3 +450,22 @@ partida, e sem ela as telas de liga dão erro. Isso vale também para as etapas 
 - **Sem mudança:** backtest e gráfico de evolução só mostram jogo encerrado, e o fechamento tira a marca. A projeção usa a data só para o peso dos jogos.
 
 **Conferência:** 617 testes, tipos e build. Telas abertas no navegador em 1366 px e 360 px, com o aparelho no fuso de Tóquio e as 88 ligas reais num banco local.
+
+### 5.12 Etapa 10, parte A (26/12/2026, bdb_ingest; nada gravado na produção)
+
+Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
+
+| | Antes | Depois de gravar |
+| --- | --- | --- |
+| Times correntes com escudo (1.492) | 0 | 1.472 (98,7%): 1.420 só com a FutOdds, o resto com o 365Scores |
+| Ligas com todos os escudos (89) | 0 | 76 |
+| Time novo | nunca ganhava escudo | ganha pela agenda, quando entra nos jogos da FutOdds |
+| Nomes correntes sem revisão | 4 | 0, e "Treaty United" passa a "Limerick" |
+
+- **Contrato para o site (parte B):** `teams.logoUrl` é um endereço de `res.cloudinary.com` ou nulo. Nunca é o escudo genérico. A imagem tem 50 px
+  (até 200 px se vier do 365Scores): exibir até 48 px. Sempre haverá time sem escudo, então a reserva é obrigatória.
+- **Os 266 nomes** eram 62: os outros 204 são lápides de merge, sem jogo. Os 58 que não são correntes estão numa planilha para decisão.
+- **Logo de competição:** a FutOdds não tem; o 365Scores tem 86 de 89, com cerca de 10 invisíveis em fundo claro. Sem coluna nova.
+- **Selo FREE/VIP:** no banco, as 2 competições VIP são a Superliga da Dinamarca e a Ekstraklasa. Fica para a parte B.
+- **Decidido em 27/12/2026:** cópia no Cloudinary, 365Scores como complemento, "Limerick" e nenhuma coluna de logo de competição.
+- **Falta:** a sua resposta na planilha de nomes; autorizar a gravação dos escudos e dos nomes, e o deploy na VPS com as credenciais do Cloudinary.

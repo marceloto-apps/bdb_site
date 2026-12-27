@@ -404,7 +404,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.14. O site não muda: a lista de ti
 - **Fica para a etapa 9:** 14 times promovidos sem vínculo deixam a lista incompleta em 8 ligas de 2027. Dois já estão no cadastro. A primeira liga é a
   Colômbia, que nasce em 09/01.
 
-### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; coluna na produção desde 27/12/2026, o resto não)
+### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; coluna e times na produção desde 27/12/2026; falta a VPS)
 
 Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
 
@@ -418,7 +418,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
 - **Contrato para o site (parte B):** `kickoffTbd` verdadeiro quer dizer que só o dia vale, e é o dia de Brasília. A coluna precisa existir na produção
   antes de entrar no `schema.prisma` do site.
 - **Limerick** (Irlanda, 1ª Divisão) é o Treaty United, que muda de nome em 2027. O nome exibido continua "Treaty United" até a etapa 10.
-- **Falta:** autorização para a DDL, os times e o deploy na VPS. Os da Colômbia precisam entrar antes de 09/01/2027.
+- **Feito em 27/12/2026:** a coluna e os 14 times. A Colômbia nasce em 09/01/2027 e estreia em 23/01. **Falta:** o deploy na VPS, que grava as marcas.
 
 **Pendências, conferidas em 26/12/2026, 23:28 UTC:** o Clausura segue com 6 jogos, porque a rodada das 13:20 e o job do Laboratório são de 27/12. O calendário
 do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`.

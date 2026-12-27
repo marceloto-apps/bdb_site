@@ -404,7 +404,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.14. O site não muda: a lista de ti
 - **Fica para a etapa 9:** 14 times promovidos sem vínculo deixam a lista incompleta em 8 ligas de 2027. Dois já estão no cadastro. A primeira liga é a
   Colômbia, que nasce em 09/01.
 
-### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; nada gravado na produção)
+### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; coluna na produção desde 27/12/2026, o resto não)
 
 Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
 
@@ -425,7 +425,7 @@ do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem
 
 ### 5.11 Etapa 9, parte B (26/12/2026, bdb_site; ainda não publicada)
 
-**Ordem obrigatória:** a coluna `matches.kickoffTbd` precisa existir na produção antes de publicar este branch. O Prisma pede a coluna em toda leitura de
+**Ordem obrigatória:** a coluna `matches.kickoffTbd` precisa existir na produção antes de publicar este branch (**criada em 27/12/2026**). O Prisma pede a coluna em toda leitura de
 partida, e sem ela as telas de liga dão erro. Isso vale também para as etapas 7 e 8, que ainda não foram publicadas e estão no mesmo branch.
 
 | Ponto | Antes | Depois |
@@ -490,4 +490,4 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
 - **Conferência:** 627 testes, tipos e build; telas abertas em 1366 e 360 px, num banco local com cópia de jogos reais e as imagens das fontes.
 - **Achado, não corrigido:** `partidas/proximas`, `odds-mercado` e `odds-mercado/historico` não conferem o acesso à liga. Sem efeito enquanto
   `TEMPORARY_ALL_LEAGUES_FREE` estiver ligado; corrigir antes de desligá-lo.
-- **Falta:** publicar, depois da coluna `matches.kickoffTbd` (§5.10). Os escudos podem ser gravados antes ou depois.
+- **Falta:** publicar. A coluna `matches.kickoffTbd` (§5.10), que vinha antes, existe na produção desde 27/12/2026. Os escudos podem ser gravados antes ou depois.

@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process'
 import { describe, it, expect } from 'vitest'
 import {
   FREE_LEAGUE_SLUGS,
   isLeagueFree,
   isLeagueAccessible,
+  seloDaLiga,
   TEMPORARY_ALL_LEAGUES_FREE,
   LEAGUE_ORDER_RANK,
 } from '@/lib/auth/free-leagues'
@@ -35,5 +37,27 @@ describe('free-leagues configuration', () => {
     expect(LEAGUE_ORDER_RANK['serie-a']).toBe(5)
     expect(LEAGUE_ORDER_RANK['bundesliga']).toBe(6)
     expect(LEAGUE_ORDER_RANK['ligue-1']).toBe(7)
+  })
+
+  it('o selo sai da mesma lista que decide o acesso, em todas as ligas', () => {
+    const slugs = Object.keys(LEAGUE_ORDER_RANK)
+    expect(slugs.filter(slug => seloDaLiga(slug) === 'FREE').sort()).toEqual([...FREE_LEAGUE_SLUGS].sort())
+    expect(slugs.filter(slug => seloDaLiga(slug) === 'VIP')).toHaveLength(slugs.length - 3)
+    for (const slug of slugs) {
+      expect(isLeagueFree(slug)).toBe(seloDaLiga(slug) === 'FREE')
+      expect(isLeagueAccessible(slug, true)).toBe(true)
+    }
+  })
+
+  it('nenhuma tela ou rota lê Competition.tier do banco', () => {
+    // Procura o campo pedido ao Prisma (`tier: true`) e o filtro por ele.
+    const achados = (() => {
+      try {
+        return execFileSync('git', ['grep', '-nE', "tier: *(true|\\{)", '--', 'app', 'lib', 'components'], { encoding: 'utf8' })
+      } catch {
+        return '' // git grep sai com 1 quando não acha nada
+      }
+    })()
+    expect(achados).toBe('')
   })
 })

@@ -1,6 +1,7 @@
 /**
  * Lista de slugs das ligas que são oficialmente FREE no modelo de planos.
- * Usado para definir se a liga exibe o badge 'FREE' ou 'VIP' no card.
+ * É a fonte única do selo e do acesso. A coluna `Competition.tier` do banco não vale para isso:
+ * lá quase todas as ligas estão como FREE, o valor padrão da coluna.
  */
 export const FREE_LEAGUE_SLUGS = [
   'brasileirao-serie-a',
@@ -21,6 +22,13 @@ export const TEMPORARY_ALL_LEAGUES_FREE = true
  */
 export function isLeagueFree(slug: string): boolean {
   return FREE_LEAGUE_SLUGS.includes(slug)
+}
+
+export type SeloLiga = 'FREE' | 'VIP'
+
+/** Selo que a liga mostra nas telas. Vem da mesma lista que decide o acesso. */
+export function seloDaLiga(slug: string): SeloLiga {
+  return isLeagueFree(slug) ? 'FREE' : 'VIP'
 }
 
 /**

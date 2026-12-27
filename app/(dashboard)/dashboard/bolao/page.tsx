@@ -17,7 +17,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow 
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Escudo } from "@/components/times/Escudo";
 import { nomeAbreviado } from "@/lib/utils/team-name";
 import { dataHoraDoJogo } from "@/lib/utils/horario-jogo";
 import { fechamentoDoPalpite } from "@/lib/bolao/fechamento";
@@ -471,17 +472,14 @@ export default function BolaoPage() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className="pt-5 space-y-4">
+                    <CardContent className="px-4 sm:px-6 pt-5 space-y-4">
                       {/* Times e Placares */}
-                      <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center justify-between gap-2 sm:gap-4">
                         {/* Mandante */}
-                        <div className="flex-1 flex items-center justify-end gap-3 text-right">
+                        <div className="min-w-0 flex-1 flex flex-col-reverse sm:flex-row items-center justify-end gap-1.5 sm:gap-3 text-center sm:text-right">
                           <span className="font-semibold text-sm md:text-base hidden sm:inline">{match.homeTeam.name}</span>
-                          <span className="font-semibold text-sm sm:hidden">{nomeAbreviado(match.homeTeam)}</span>
-                          <Avatar className="w-8 h-8 bg-muted/60 border border-border/60">
-                            {match.homeTeam.logoUrl && <AvatarImage src={match.homeTeam.logoUrl} />}
-                            <AvatarFallback className="text-[10px] font-bold">{match.homeTeam.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                          </Avatar>
+                          <span className="max-w-full break-words font-semibold text-[11px] leading-tight sm:hidden">{nomeAbreviado(match.homeTeam)}</span>
+                          <Escudo url={match.homeTeam.logoUrl} nome={match.homeTeam.name} tamanho={32} />
                         </div>
 
                         {/* inputs de gols */}
@@ -496,7 +494,7 @@ export default function BolaoPage() {
                               ...prev,
                               [match.id]: { ...prev[match.id], golsMandante: e.target.value }
                             }))}
-                            className="w-12 h-10 text-center font-bold text-lg p-0 focus-visible:ring-primary disabled:opacity-100 disabled:bg-muted/20"
+                            className="w-10 sm:w-12 h-10 text-center font-bold text-lg p-0 focus-visible:ring-primary disabled:opacity-100 disabled:bg-muted/20"
                           />
                           <span className="text-muted-foreground font-bold">x</span>
                           <Input
@@ -509,18 +507,15 @@ export default function BolaoPage() {
                               ...prev,
                               [match.id]: { ...prev[match.id], golsVisitante: e.target.value }
                             }))}
-                            className="w-12 h-10 text-center font-bold text-lg p-0 focus-visible:ring-primary disabled:opacity-100 disabled:bg-muted/20"
+                            className="w-10 sm:w-12 h-10 text-center font-bold text-lg p-0 focus-visible:ring-primary disabled:opacity-100 disabled:bg-muted/20"
                           />
                         </div>
 
                         {/* Visitante */}
-                        <div className="flex-1 flex items-center gap-3">
-                          <Avatar className="w-8 h-8 bg-muted/60 border border-border/60">
-                            {match.awayTeam.logoUrl && <AvatarImage src={match.awayTeam.logoUrl} />}
-                            <AvatarFallback className="text-[10px] font-bold">{match.awayTeam.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                          </Avatar>
+                        <div className="min-w-0 flex-1 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
+                          <Escudo url={match.awayTeam.logoUrl} nome={match.awayTeam.name} tamanho={32} />
                           <span className="font-semibold text-sm md:text-base hidden sm:inline">{match.awayTeam.name}</span>
-                          <span className="font-semibold text-sm sm:hidden">{nomeAbreviado(match.awayTeam)}</span>
+                          <span className="max-w-full break-words font-semibold text-[11px] leading-tight sm:hidden">{nomeAbreviado(match.awayTeam)}</span>
                         </div>
                       </div>
 

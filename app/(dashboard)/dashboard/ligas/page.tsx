@@ -6,7 +6,7 @@ import { auth } from '@/auth'
 import { estadoTemporada } from '@/lib/ligas/estado-temporada'
 import { buscarProximosJogos } from '@/lib/ligas/proximos-jogos'
 import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
-import { isLeagueFree, isLeagueAccessible, LEAGUE_ORDER_RANK } from '@/lib/auth/free-leagues'
+import { seloDaLiga, isLeagueAccessible, LEAGUE_ORDER_RANK } from '@/lib/auth/free-leagues'
 
 export const metadata: Metadata = {
   title: 'Ligas - BDB',
@@ -55,7 +55,6 @@ export default async function LigasPage() {
     .map(comp => {
       const season = comp.seasons[0]
       const totalJogos = season ? season._count.matches : 0
-      const tier = isLeagueFree(comp.slug) ? 'FREE' : 'VIP'
       const disponivel = isLeagueAccessible(comp.slug, isVip)
       const estado = season
         ? estadoTemporada({ endDate: season.endDate, jogosDisputados: totalJogos, proximoJogo: proximos.get(season.id) ?? null })
@@ -69,7 +68,7 @@ export default async function LigasPage() {
         logoUrl: (comp as any).logoUrl ?? null,
         temporada: season ? season.year : 'N/A',
         totalJogos,
-        tier: tier as 'FREE' | 'VIP',
+        tier: seloDaLiga(comp.slug),
         disponivel,
         estado
       }

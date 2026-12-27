@@ -198,4 +198,23 @@ describe('carregarJogosDoDia service', () => {
     const { partidas } = await carregarJogosDoDia('user-1')
     expect(Object.fromEntries(partidas.map((p) => [p.id, p.hasXg]))).toEqual({ futodds: true, zeros: false, 'sem-stats': false })
   })
+
+  it('selo FREE/VIP: vale a lista do código, mesmo que o banco diga outra coisa', async () => {
+    vi.mocked(hasVipAccess).mockResolvedValue(false)
+    const time = (id: string) => ({ id, name: id, shortName: id, nameReviewedAt: null, logoUrl: null })
+    const jogo = (slug: string, tier: string) => ({
+      id: slug, utcDate: new Date('2026-09-20T19:00:00.000Z'), status: 'SCHEDULED', round: 1, fthg: null, ftag: null, ethg: null,
+      homeTeam: time('a'), awayTeam: time('b'),
+      season: { competition: { id: slug, name: slug, slug, country: null, tier } },
+      stats: null,
+    })
+    vi.mocked(prisma.match.findMany).mockResolvedValue([
+      jogo('premier-league', 'FREE'), jogo('ekstraklasa', 'VIP'), jogo('brasileirao-serie-a', 'VIP'),
+    ] as any)
+
+    const { partidas, ligas } = await carregarJogosDoDia('user-1')
+    const esperado = { 'premier-league': 'VIP', ekstraklasa: 'VIP', 'brasileirao-serie-a': 'FREE' }
+    expect(Object.fromEntries(partidas.map((p) => [p.id, p.competition.tier]))).toEqual(esperado)
+    expect(Object.fromEntries(ligas.map((l) => [l.slug, l.tier]))).toEqual(esperado)
+  })
 })

@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Trophy, Lock } from 'lucide-react'
 import { SeloTemporada } from '@/components/ligas/SeloTemporada'
+import type { SeloLiga } from '@/lib/auth/free-leagues'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
 
 export interface LigaCardProps {
@@ -14,7 +15,7 @@ export interface LigaCardProps {
   logoUrl: string | null
   temporada: string
   totalJogos: number
-  tier: 'FREE' | 'VIP'
+  tier: SeloLiga
   disponivel: boolean
   /** null = liga sem temporada corrente. */
   estado: EstadoTemporada | null

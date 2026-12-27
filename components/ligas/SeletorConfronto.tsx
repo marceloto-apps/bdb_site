@@ -6,15 +6,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Swords, Loader2, Calendar } from 'lucide-react'
+import { Escudo } from '@/components/times/Escudo'
 import { AvisoSemAgenda } from '@/components/ligas/AvisoSemAgenda'
 import { ListaProximasPartidas } from '@/components/ligas/ListaProximasPartidas'
 import { useProximasPartidas, type PartidaFutura } from '@/lib/hooks/useProximasPartidas'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
+import type { TimeOption } from '@/types/liga'
 
 export interface SeletorConfrontoProps {
   slug: string
   estado: EstadoTemporada
-  times: Array<{ id: string; name: string; shortName: string | null; logoUrl: string | null }>
+  times: TimeOption[]
   onConfrontoDefinido: (mandanteId: string, visitanteId: string, fixtureId?: string) => void
   onCalcular: () => void
   isCalculando: boolean
@@ -105,15 +107,15 @@ export function SeletorConfronto({
           <div className="space-y-6">
             {/* Selects */}
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label className="text-xs font-medium text-muted-foreground">Mandante</label>
                 <Select value={mandanteId || undefined} onValueChange={handleSelectMandante}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full max-sm:[&_[data-escudo]]:hidden">
                     <SelectValue placeholder="Selecione o mandante" />
                   </SelectTrigger>
                   <SelectContent>
                     {timesOptionsCasa.map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      <ItemTime key={t.id} time={t} />
                     ))}
                   </SelectContent>
                 </Select>
@@ -123,15 +125,15 @@ export function SeletorConfronto({
                 <span className="text-xs font-semibold text-muted-foreground">VS</span>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label className="text-xs font-medium text-muted-foreground">Visitante</label>
                 <Select value={visitanteId || undefined} onValueChange={handleSelectVisitante}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full max-sm:[&_[data-escudo]]:hidden">
                     <SelectValue placeholder="Selecione o visitante" />
                   </SelectTrigger>
                   <SelectContent>
                     {timesOptionsVisitante.map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      <ItemTime key={t.id} time={t} />
                     ))}
                   </SelectContent>
                 </Select>
@@ -141,10 +143,10 @@ export function SeletorConfronto({
             {/* Resumo */}
             {podeCalcular && (
               <div className="bg-muted/30 rounded-lg p-4 border border-dashed flex flex-col items-center justify-center gap-3">
-                <div className="flex items-center justify-center gap-4 text-center">
-                  <span className="font-semibold">{times.find(t => t.id === mandanteId)?.name}</span>
+                <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                  <TimeDoResumo time={times.find(t => t.id === mandanteId)} />
                   <span className="text-muted-foreground font-light text-sm">x</span>
-                  <span className="font-semibold">{times.find(t => t.id === visitanteId)?.name}</span>
+                  <TimeDoResumo time={times.find(t => t.id === visitanteId)} />
                 </div>
               </div>
             )}
@@ -168,5 +170,27 @@ export function SeletorConfronto({
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+/** `textValue` deixa a busca pelo teclado só com o nome, sem as iniciais da reserva. */
+function ItemTime({ time }: { time: TimeOption }) {
+  return (
+    <SelectItem value={time.id} textValue={time.name}>
+      <span className="flex min-w-0 items-center gap-2">
+        <Escudo url={time.logoUrl} nome={time.name} tamanho={20} />
+        <span className="truncate">{time.name}</span>
+      </span>
+    </SelectItem>
+  )
+}
+
+function TimeDoResumo({ time }: { time: TimeOption | undefined }) {
+  if (!time) return <span />
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-1.5">
+      <Escudo url={time.logoUrl} nome={time.name} tamanho={40} />
+      <span className="font-semibold break-words max-w-full">{time.name}</span>
+    </span>
   )
 }

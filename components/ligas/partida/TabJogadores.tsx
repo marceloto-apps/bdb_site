@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
 import { TeamSectorStats, PlayerAggregateStats, AtualizacaoJogadores } from '@/types/jogadores'
+import { Escudo } from '@/components/times/Escudo'
 import { AvisoDataJogadores } from './AvisoDataJogadores'
 import { ArrowUpDown, Shield, Star, Sparkles, User, HelpCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -435,7 +436,8 @@ export function TabJogadores({ homeStats, awayStats, coverage, atualizacao }: Ta
         {/* TIME CASA */}
         <Card className="flex flex-col shadow-none border-l-2 border-l-primary">
           <CardHeader className="bg-muted/10 pb-3 border-b flex flex-row items-center justify-between">
-            <div>
+            {homeStats && <Escudo url={homeStats.logoUrl} nome={homeStats.teamName} tamanho={36} className="mr-3" />}
+            <div className="min-w-0 flex-1">
               <CardTitle className="text-sm font-bold text-primary uppercase">
                 {homeStats?.teamName || 'MANDANTE'}
               </CardTitle>
@@ -506,7 +508,8 @@ export function TabJogadores({ homeStats, awayStats, coverage, atualizacao }: Ta
         {/* TIME VISITANTE */}
         <Card className="flex flex-col shadow-none border-l-2 border-l-blue-500">
           <CardHeader className="bg-muted/10 pb-3 border-b flex flex-row items-center justify-between">
-            <div>
+            {awayStats && <Escudo url={awayStats.logoUrl} nome={awayStats.teamName} tamanho={36} className="mr-3" />}
+            <div className="min-w-0 flex-1">
               <CardTitle className="text-sm font-bold text-blue-400 uppercase">
                 {awayStats?.teamName || 'VISITANTE'}
               </CardTitle>

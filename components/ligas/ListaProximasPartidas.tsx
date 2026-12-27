@@ -1,5 +1,5 @@
-import Image from 'next/image'
 import { Badge } from '@/components/ui/badge'
+import { Escudo } from '@/components/times/Escudo'
 import type { PartidaFutura } from '@/lib/hooks/useProximasPartidas'
 import { formatDiaSemanaSP, formatHoraSP } from '@/lib/utils/date-sp'
 import { dataHoraDoJogo, HORARIO_A_CONFIRMAR } from '@/lib/utils/horario-jogo'
@@ -34,28 +34,19 @@ export function ListaProximasPartidas({ partidas, selecionada, onSelecionar }: L
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <Escudo time={p.homeTeam} />
+                  <Escudo url={p.homeTeam.logo} nome={p.homeTeam.displayName} tamanho={24} />
                   <span className="text-sm font-medium truncate">{p.homeTeam.displayName}</span>
                 </div>
                 <span className="text-[10px] font-medium text-muted-foreground px-1 uppercase">vs</span>
                 <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
                   <span className="text-sm font-medium truncate text-right">{p.awayTeam.displayName}</span>
-                  <Escudo time={p.awayTeam} />
+                  <Escudo url={p.awayTeam.logo} nome={p.awayTeam.displayName} tamanho={24} />
                 </div>
               </div>
             </button>
           </div>
         )
       })}
-    </div>
-  )
-}
-
-function Escudo({ time }: { time: PartidaFutura['homeTeam'] }) {
-  if (!time.logo) return <div className="w-5 h-5 bg-muted rounded-full shrink-0" />
-  return (
-    <div className="w-5 h-5 relative shrink-0">
-      <Image src={time.logo} alt={time.name} fill className="object-contain" />
     </div>
   )
 }

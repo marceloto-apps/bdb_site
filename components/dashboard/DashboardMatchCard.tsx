@@ -2,9 +2,9 @@
 
 import React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Escudo } from '@/components/times/Escudo'
 import { Trophy, ChevronRight, Activity, Clock } from 'lucide-react'
 import type { MatchItem } from '@/lib/dashboard/jogos-do-dia'
 
@@ -49,22 +49,7 @@ export function DashboardMatchCard({ match }: DashboardMatchCardProps) {
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
         {/* Time Mandante */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-background/80 border border-border/60 flex items-center justify-center shrink-0 overflow-hidden relative">
-            {homeTeam.logoUrl ? (
-              <Image
-                src={homeTeam.logoUrl}
-                alt={homeTeam.displayName}
-                width={24}
-                height={24}
-                className="object-contain"
-                unoptimized
-              />
-            ) : (
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
-                {homeTeam.displayName.slice(0, 2)}
-              </span>
-            )}
-          </div>
+          <Escudo url={homeTeam.logoUrl} nome={homeTeam.displayName} tamanho={32} />
           <span
             className="font-medium text-sm text-text-primary truncate"
             title={homeTeam.displayName}
@@ -107,22 +92,7 @@ export function DashboardMatchCard({ match }: DashboardMatchCardProps) {
           >
             {awayTeam.displayName}
           </span>
-          <div className="w-8 h-8 rounded-full bg-background/80 border border-border/60 flex items-center justify-center shrink-0 overflow-hidden relative">
-            {awayTeam.logoUrl ? (
-              <Image
-                src={awayTeam.logoUrl}
-                alt={awayTeam.displayName}
-                width={24}
-                height={24}
-                className="object-contain"
-                unoptimized
-              />
-            ) : (
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
-                {awayTeam.displayName.slice(0, 2)}
-              </span>
-            )}
-          </div>
+          <Escudo url={awayTeam.logoUrl} nome={awayTeam.displayName} tamanho={32} />
         </div>
       </div>
 

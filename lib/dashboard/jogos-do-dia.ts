@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { hasVipAccess } from '@/lib/auth/check-access'
-import { isLeagueAccessible, isLeagueFree, LEAGUE_ORDER_RANK } from '@/lib/auth/free-leagues'
+import { isLeagueAccessible, seloDaLiga, LEAGUE_ORDER_RANK, type SeloLiga } from '@/lib/auth/free-leagues'
 import {
   getSaoPauloDayRange,
   getSaoPauloDateString,
@@ -38,7 +38,7 @@ export interface MatchItem {
     name: string
     slug: string
     country: string | null
-    tier: 'FREE' | 'VIP'
+    tier: SeloLiga
   }
 }
 
@@ -46,7 +46,7 @@ export interface LeagueFilterOption {
   slug: string
   name: string
   country: string | null
-  tier: 'FREE' | 'VIP'
+  tier: SeloLiga
   totalJogos: number
 }
 
@@ -152,7 +152,7 @@ export async function carregarJogosDoDia(
   // Mapear para MatchItem
   const partidas: MatchItem[] = partidasAcessiveis.map((m) => {
     const comp = m.season.competition
-    const tier = isLeagueFree(comp.slug) ? 'FREE' : 'VIP'
+    const tier = seloDaLiga(comp.slug)
     const hasXg = xgDoJogo(m.stats, { ethg: m.ethg }).home !== null
 
     return {

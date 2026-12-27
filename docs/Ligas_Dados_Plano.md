@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 26/12/2026: etapas 1 a 6 feitas (§5), com a rotina da 6 na VPS e o site publicado; etapa 7 e parte A da 8 (site) feitas no branch, sem publicação; parte B da 8 (ingest) feita em branch, ainda não está na VPS.** O §1 é a fotografia de antes delas.
+> **Situação em 27/12/2026: etapas 1 a 6 feitas (§5) e publicadas; etapas 7 a 10 feitas: a rotina (ingest) está na VPS desde 27/12 e o site espera publicação; a 11 não começou.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -109,8 +109,8 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
 | 8. Temporada nova — **feita** (§5.8 no site, §5.9 no ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
-| 9. Agenda e catálogo — **parte A aprovada, falta gravar na produção** (§5.10); **parte B aprovada, falta publicar** (§5.11) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
-| 10. Escudos e nomes — **parte A: escudos na produção, faltam os nomes e a VPS** (§5.12); **parte B aprovada, falta publicar** (§5.13) | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
+| 9. Agenda e catálogo — **parte A na produção e na VPS** (§5.10); **parte B aprovada, falta publicar** (§5.11) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
+| 10. Escudos e nomes — **parte A na produção e na VPS** (§5.12); **parte B aprovada, falta publicar** (§5.13) | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
 | 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
 
 Fora deste plano, para depois: estudo do que a FutOdds oferece para jogador (D3) e fonte de xG para as 31
@@ -387,7 +387,7 @@ leitura: Premier League, Championship e Brasileirão com página e rotas iguais 
 **Pendências das etapas 5 e 6, conferidas em 26/12/2026, 22:50 UTC:** o job do Laboratório de 27/12, 09:30, ainda não tinha rodado. O calendário
 do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`. As 30 marcas continuam, sem jogo novo.
 
-### 5.9 Etapa 8, parte B (26/12/2026, bdb_ingest; ainda não está na VPS)
+### 5.9 Etapa 8, parte B (26/12/2026, bdb_ingest; na VPS desde 27/12/2026, 19:37 UTC)
 
 Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.14. O site não muda: a lista de times continua saindo dos jogos.
 
@@ -404,7 +404,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.14. O site não muda: a lista de ti
 - **Fica para a etapa 9:** 14 times promovidos sem vínculo deixam a lista incompleta em 8 ligas de 2027. Dois já estão no cadastro. A primeira liga é a
   Colômbia, que nasce em 09/01.
 
-### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; coluna e times na produção desde 27/12/2026; falta a VPS)
+### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; na produção e na VPS desde 27/12/2026)
 
 Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
 
@@ -418,7 +418,8 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
 - **Contrato para o site (parte B):** `kickoffTbd` verdadeiro quer dizer que só o dia vale, e é o dia de Brasília. A coluna precisa existir na produção
   antes de entrar no `schema.prisma` do site.
 - **Limerick** (Irlanda, 1ª Divisão) é o Treaty United, que muda de nome em 2027. O nome exibido continua "Treaty United" até a etapa 10.
-- **Feito em 27/12/2026:** a coluna e os 14 times. A Colômbia nasce em 09/01/2027 e estreia em 23/01. **Falta:** o deploy na VPS, que grava as marcas.
+- **Feito em 27/12/2026:** a coluna e os 14 times. A Colômbia nasce em 09/01/2027 e estreia em 23/01. O deploy na VPS (19:37 UTC, `feb7d0b`)
+  gravou 373 marcas de "horário a confirmar". **Falta:** publicar o site, que as mostra.
 
 **Pendências, conferidas em 26/12/2026, 23:28 UTC:** o Clausura segue com 6 jogos, porque a rodada das 13:20 e o job do Laboratório são de 27/12. O calendário
 do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`.
@@ -451,7 +452,7 @@ partida, e sem ela as telas de liga dão erro. Isso vale também para as etapas 
 
 **Conferência:** 617 testes, tipos e build. Telas abertas no navegador em 1366 px e 360 px, com o aparelho no fuso de Tóquio e as 88 ligas reais num banco local.
 
-### 5.12 Etapa 10, parte A (26/12/2026, bdb_ingest; escudos na produção desde 27/12/2026, nomes não)
+### 5.12 Etapa 10, parte A (26/12/2026, bdb_ingest; escudos e nomes na produção desde 27/12/2026)
 
 Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
 
@@ -469,7 +470,8 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
 - **Selo FREE/VIP:** no banco, as 2 competições VIP são a Superliga da Dinamarca e a Ekstraklasa. Fica para a parte B.
 - **Decidido em 27/12/2026:** cópia no Cloudinary, 365Scores como complemento, "Limerick" e nenhuma coluna de logo de competição.
 - **Feito em 27/12/2026:** 1.788 times com escudo (1.472 dos 1.492 correntes, 76 de 89 ligas completas), todos os endereços conferidos.
-- **Falta:** a revisão dos nomes e a gravação deles; o deploy na VPS com as credenciais do Cloudinary, para time novo ganhar escudo.
+- **Nomes, gravados em 27/12/2026:** 74 times revisados, 16 com nome novo (Treaty United → Limerick entre eles). Não resta time ativo sem revisão.
+- **Time novo:** a VPS tem as credenciais do Cloudinary desde 27/12/2026, e ele ganha escudo pela agenda.
 
 ### 5.13 Etapa 10, parte B (27/12/2026, bdb_site; ainda não publicada)
 

@@ -109,7 +109,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
 | 8. Temporada nova — **feita** (§5.8 no site, §5.9 no ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
-| 9. Agenda e catálogo | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
+| 9. Agenda e catálogo — **parte A pronta, falta aprovar e gravar** (§5.10) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
 | 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
 | 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
 
@@ -403,3 +403,22 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.14. O site não muda: a lista de ti
 - **O Clausura se completaria sozinho** na rodada das 13:20 (Brasília) de 27/12, quando 10/01 entra nos 14 dias. O ganho é para as próximas ligas.
 - **Fica para a etapa 9:** 14 times promovidos sem vínculo deixam a lista incompleta em 8 ligas de 2027. Dois já estão no cadastro. A primeira liga é a
   Colômbia, que nasce em 09/01.
+
+### 5.10 Etapa 9, parte A (26/12/2026, bdb_ingest; nada gravado na produção)
+
+Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Jogos futuros às 12:00 de Brasília (361) | sem distinção no banco | 345 com `matches.kickoffTbd`; os 16 com hora da FutOdds, sem a marca |
+| Quando a hora chega | a nota de auditoria continuava | a agenda tira a marca, inclusive se a hora for mesmo 12:00 |
+| Times promovidos de 2027 sem vínculo | 14, em 8 ligas | nenhum: 10 voltam da poda, 3 só vinculam, 1 é novo |
+
+- **Causa do 12:00:** o Flashscore só mostra a hora a menos de 7 dias do jogo, e o scraper preenche o resto com 12:00 de Brasília.
+- **Contrato para o site (parte B):** `kickoffTbd` verdadeiro quer dizer que só o dia vale, e é o dia de Brasília. A coluna precisa existir na produção
+  antes de entrar no `schema.prisma` do site.
+- **Limerick** (Irlanda, 1ª Divisão) é o Treaty United, que muda de nome em 2027. O nome exibido continua "Treaty United" até a etapa 10.
+- **Falta:** autorização para a DDL, os times e o deploy na VPS. Os da Colômbia precisam entrar antes de 09/01/2027.
+
+**Pendências, conferidas em 26/12/2026, 23:28 UTC:** o Clausura segue com 6 jogos, porque a rodada das 13:20 e o job do Laboratório são de 27/12. O calendário
+do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`.

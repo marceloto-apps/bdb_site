@@ -1,4 +1,5 @@
 // Temporada nova contra o MySQL local de teste: as rotas e a página de verdade, sem Prisma simulado.
+import { NextRequest } from 'next/server'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +9,7 @@ import { getSeasonStartDate } from '@/lib/utils/season-filter'
 import { GET as estatisticas } from '@/app/api/ligas/[slug]/estatisticas/route'
 import { GET as info } from '@/app/api/ligas/[slug]/info/route'
 import { GET as jogadores } from '@/app/api/ligas/[slug]/jogadores/route'
+import { GET as oddsMercado } from '@/app/api/ligas/[slug]/odds-mercado/route'
 import { GET as mapaValor } from '@/app/api/ligas/[slug]/mapa-valor/route'
 import { GET as partidas } from '@/app/api/ligas/[slug]/partidas/route'
 import { GET as proximas } from '@/app/api/ligas/[slug]/partidas/proximas/route'
@@ -268,6 +270,18 @@ describe('escolhas que valem para todas as rotas', () => {
     expect(t.info.data.temporada.year).toBe('2027')
     expect(t.proximas.data.partidas).toHaveLength(4)
     expect(t.proximas.data.partidas.every((p: any) => p.date.startsWith('2027-01-28'))).toBe(true)
+  })
+
+  it('o painel de odds recebe a marca de hora não informada junto com a data', async () => {
+    const c = await liga('liga-sem-hora')
+    const jogo = await prisma.match.create({
+      data: { externalId: `${PREFIXO}sem-hora`, seasonId: (await temporada(c.id, '2027')).id, homeTeamId: ids[0], awayTeamId: ids[1], utcDate: new Date('2027-01-29T15:00:00Z'), kickoffTbd: true },
+    })
+    const casa = await prisma.bookmaker.findFirstOrThrow({ where: { slug: 'bet365' } }), mercado = await prisma.market.findFirstOrThrow()
+    await prisma.matchOdds.create({ data: { matchId: jogo.id, bookmakerId: casa.id, marketId: mercado.id, selection: 'home', odds: 2 } })
+    const qs = `homeTeamId=${ids[0]}&awayTeamId=${ids[1]}&bookmaker=bet365&oddsType=current`
+    const r = await oddsMercado(new NextRequest(`http://localhost/api?${qs}`), { params: { slug: 'liga-sem-hora' } })
+    expect((await r.json()).data).toMatchObject({ matchId: jogo.id, kickoffTbd: true })
   })
 
   it('o início da temporada sai do primeiro ano do rótulo', () => {

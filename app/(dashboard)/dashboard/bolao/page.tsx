@@ -19,6 +19,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { nomeAbreviado } from "@/lib/utils/team-name";
+import { dataHoraDoJogo } from "@/lib/utils/horario-jogo";
+import { fechamentoDoPalpite } from "@/lib/bolao/fechamento";
 
 interface Team {
   id: string;
@@ -33,6 +35,7 @@ interface Match {
   round: number | null;
   status: string;
   utcDate: string;
+  kickoffTbd: boolean;
   fthg: number | null;
   ftag: number | null;
   homeTeam: Team;
@@ -265,43 +268,19 @@ export default function BolaoPage() {
   };
 
   // Helpers de cálculo de lock
-  const getMatchLockTime = (utcDateStr: string) => {
-    const matchDate = new Date(utcDateStr);
-    return new Date(matchDate.getTime() - 60 * 60 * 1000); // 1h antes
-  };
-
   const isMatchLocked = (match: Match) => {
     if (match.status !== "SCHEDULED") return true;
-    const lockTime = getMatchLockTime(match.utcDate);
+    const lockTime = fechamentoDoPalpite(match);
     return currentTime >= lockTime;
   };
 
   // Formatação de data em BRT
-  const formatToBRT = (utcDateStr: string) => {
-    if (!isMounted) return "";
-    const date = new Date(utcDateStr);
-    return date.toLocaleString("pt-BR", {
-      timeZone: "America/Sao_Paulo",
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const formatToBRT = (match: Match) =>
+    !isMounted ? "" : `${dataHoraDoJogo(match.utcDate, match.kickoffTbd)}${match.kickoffTbd ? "" : " (BRT)"}`;
 
   // Formatação da data de lock em BRT
-  const formatLockTimeToBRT = (utcDateStr: string) => {
-    if (!isMounted) return "";
-    const date = new Date(utcDateStr);
-    const lockDate = new Date(date.getTime() - 60 * 60 * 1000);
-    return lockDate.toLocaleString("pt-BR", {
-      timeZone: "America/Sao_Paulo",
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const formatLockTimeToBRT = (match: Match) =>
+    !isMounted ? "" : dataHoraDoJogo(fechamentoDoPalpite(match), false);
 
   // Grouping de partidas por rodada
   const uniqueRounds = Array.from(new Set(matches.map((m) => m.round))).sort((a, b) => {
@@ -473,10 +452,10 @@ export default function BolaoPage() {
                           <Badge variant="outline" className="text-[10px] py-0.5">
                             {match.round ? `Rodada ${match.round}` : "Fase Final"}
                           </Badge>
-                          <span className="font-semibold text-foreground">{formatToBRT(match.utcDate)} (BRT)</span>
+                          <span className="font-semibold text-foreground">{formatToBRT(match)}</span>
                           <span>{"   |   "}</span>
                           <span className="text-muted-foreground flex items-center gap-1 font-normal">
-                            <Lock className="w-3 h-3 text-muted-foreground/60 shrink-0" /> Limite: {formatLockTimeToBRT(match.utcDate)} (BRT)
+                            <Lock className="w-3 h-3 text-muted-foreground/60 shrink-0" /> Limite: {formatLockTimeToBRT(match)} (BRT)
                           </span>
                         </div>
 

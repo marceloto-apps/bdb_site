@@ -7,7 +7,7 @@ import { Trophy, Lock } from 'lucide-react'
 import { SeloTemporada } from '@/components/ligas/SeloTemporada'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
 
-interface LigaCardProps {
+export interface LigaCardProps {
   nome: string
   slug: string
   pais: string | null
@@ -49,7 +49,7 @@ export function LigaCard({ nome, slug, pais, logoUrl, temporada, totalJogos, tie
           </p>
         </div>
 
-        <div className="pt-4 border-t border-border mt-auto flex items-center justify-between gap-2">
+        <div className="pt-4 border-t border-border mt-auto flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground font-medium">
             {totalJogos} jogos processados
           </p>

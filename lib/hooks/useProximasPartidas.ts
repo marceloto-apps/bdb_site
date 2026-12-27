@@ -4,8 +4,11 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 
 export interface PartidaFutura {
   id: string
+  /** Vazio em liga sem rodada. */
   round: string
   date: string
+  /** A fonte só informou o dia do jogo. */
+  kickoffTbd: boolean
   /** displayName: nome revisado, senão curto, senão nome (lib/utils/team-name.ts) */
   homeTeam: { id: string; name: string; shortName: string | null; displayName: string; logo: string | null }
   awayTeam: { id: string; name: string; shortName: string | null; displayName: string; logo: string | null }

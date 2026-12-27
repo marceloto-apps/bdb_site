@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { z } from "zod";
+import { fechamentoDoPalpite } from "@/lib/bolao/fechamento";
 
 const palpiteSchema = z.object({
   matchId: z.string(),
@@ -52,9 +53,9 @@ export async function POST(
     }
 
     // 3. Validar se palpites estão fechados (now >= lockedAt ou partida não é SCHEDULED)
-    // O lock ocorre 1 hora antes do utcDate do jogo
+    // A regra do horário de fechamento fica em lib/bolao/fechamento.ts
     const now = new Date();
-    const lockedAt = new Date(match.utcDate.getTime() - 60 * 60 * 1000);
+    const lockedAt = fechamentoDoPalpite(match);
 
     if (now >= lockedAt || match.status !== "SCHEDULED") {
       return NextResponse.json(

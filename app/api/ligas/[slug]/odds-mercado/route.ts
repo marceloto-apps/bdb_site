@@ -204,6 +204,7 @@ export async function GET(
       data: {
         matchId: match.id,
         utcDate: match.utcDate,
+        kickoffTbd: match.kickoffTbd,
         round: match.round,
         status: match.status,
         bookmaker: bookmaker.slug,

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
+import { recortarProximas } from '@/lib/ligas/proximas-partidas'
+import { aindaPorJogar } from '@/lib/utils/horario-jogo'
 import { nomeExibicao } from '@/lib/utils/team-name'
 
 const querySchema = z.object({
@@ -37,23 +39,19 @@ export async function GET(
       return NextResponse.json({ error: 'Liga não encontrada' }, { status: 404 })
     }
 
-    // Buscar partidas agendadas ainda não iniciadas, em ordem cronológica.
-    // O critério é a DATA (mesmo do dashboard "Jogos do Dia"), e não o número da
-    // rodada: jogos adiados e remarcados ficam presos em rodadas antigas e, se
-    // escolhêssemos as menores rodadas, a rodada corrente nunca apareceria.
-    const now = new Date()
+    // Partidas agendadas ainda não iniciadas, em ordem cronológica. O recorte fica em lib/ligas/proximas-partidas.ts
     const agendadas = await prisma.match.findMany({
       where: {
         seasonId: { in: competition.seasons.map(s => s.id) },
         status: 'SCHEDULED',
-        round: { not: null },
-        utcDate: { gte: now }
+        ...aindaPorJogar(new Date())
       },
       orderBy: { utcDate: 'asc' },
       select: {
         id: true,
         round: true,
         utcDate: true,
+        kickoffTbd: true,
         homeTeam: {
           select: { id: true, name: true, shortName: true, nameReviewedAt: true, logoUrl: true }
         },
@@ -63,30 +61,14 @@ export async function GET(
       }
     })
 
-    // As N primeiras rodadas na ordem em que aparecem cronologicamente
-    const rodadasIds: number[] = []
-    for (const p of agendadas) {
-      if (p.round === null || rodadasIds.includes(p.round)) continue
-      rodadasIds.push(p.round)
-      if (rodadasIds.length >= rodadas) break
-    }
-
-    if (rodadasIds.length === 0) {
-      return NextResponse.json({
-        data: {
-          partidas: [],
-          rodadaAtual: null
-        }
-      })
-    }
-
-    const partidas = agendadas.filter(p => p.round !== null && rodadasIds.includes(p.round))
+    const { agrupamento, rodadaAtual, partidas } = recortarProximas(agendadas, rodadas)
 
     // Retorna o resultado mapeado
     const partidasFormatadas = partidas.map(p => ({
       id: p.id,
       round: p.round?.toString() || '',
       date: p.utcDate.toISOString(),
+      kickoffTbd: p.kickoffTbd,
       homeTeam: {
         id: p.homeTeam.id,
         name: p.homeTeam.name,
@@ -106,7 +88,8 @@ export async function GET(
     return NextResponse.json({
       data: {
         partidas: partidasFormatadas,
-        rodadaAtual: rodadasIds[0].toString()
+        agrupamento,
+        rodadaAtual: rodadaAtual?.toString() ?? null
       }
     })
 

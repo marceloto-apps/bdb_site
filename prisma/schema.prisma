@@ -485,6 +485,8 @@ model Match {
   round      Int?
   status     MatchStatus  @default(SCHEDULED)
   utcDate    DateTime
+  /// A hora de `utcDate` é falsa: a fonte só informou o dia, que é o de Brasília. Coluna do bdb_ingest, só leitura.
+  kickoffTbd Boolean      @default(false)
   fthg       Int?
   ftag       Int?
   ftr        MatchResult?

@@ -82,6 +82,10 @@ export function DashboardMatchCard({ match }: DashboardMatchCardProps) {
             >
               Adiado
             </Badge>
+          ) : horaSP === null ? (
+            <span className="text-xs font-medium text-muted-foreground text-center leading-tight w-[70px]">
+              Horário a confirmar
+            </span>
           ) : (
             <div className="flex flex-col items-center">
               <span className="font-mono font-bold text-base text-primary">

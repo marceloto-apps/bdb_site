@@ -7,13 +7,15 @@ import {
   formatHoraSP,
   formatDataCompletaSP,
 } from '@/lib/utils/date-sp'
+import { aindaPorJogar } from '@/lib/utils/horario-jogo'
 import { nomeExibicao } from '@/lib/utils/team-name'
 import { SELECT_XG, xgDoJogo } from '@/lib/analytics/xg-jogo'
 
 export interface MatchItem {
   id: string
   utcDate: string
-  horaSP: string
+  /** null = a fonte só informou o dia. */
+  horaSP: string | null
   status: 'SCHEDULED' | 'LIVE' | 'FINISHED' | 'POSTPONED' | 'CANCELLED'
   round: number | null
   fthg: number | null
@@ -66,7 +68,8 @@ export interface JogosDoDiaResult {
 
 /**
  * Carrega exclusivamente as partidas do dia NÃO INICIADAS e NÃO FINALIZADAS (SCHEDULED),
- * com horário de início a partir do momento atual até o fim do dia em São Paulo,
+ * com horário de início a partir do momento atual até o fim do dia em São Paulo (o jogo sem hora
+ * informada fica o dia inteiro, no fim da lista),
  * filtrando estritamente pelas ligas às quais o usuário possui acesso.
  */
 export async function carregarJogosDoDia(
@@ -81,15 +84,13 @@ export async function carregarJogosDoDia(
   // Como o sync da API roda apenas 2 vezes ao dia, exibimos apenas partidas
   // que ainda NÃO INICIARAM e NÃO FINALIZARAM (status SCHEDULED).
   // Se a data de referência for o dia de hoje, consideramos partidas com início a partir de agora.
-  const gteDate = dateStr === todayStr ? now : startUtc
+  const porJogar = aindaPorJogar(dateStr === todayStr ? now : startUtc)
 
   const matches = await prisma.match.findMany({
     where: {
       status: 'SCHEDULED',
-      utcDate: {
-        gte: gteDate,
-        lte: endUtc,
-      },
+      ...porJogar,
+      utcDate: { ...porJogar.utcDate, lte: endUtc },
       season: {
         competition: {
           active: true,
@@ -139,9 +140,7 @@ export async function carregarJogosDoDia(
         select: SELECT_XG,
       },
     },
-    orderBy: {
-      utcDate: 'asc',
-    },
+    orderBy: [{ kickoffTbd: 'asc' }, { utcDate: 'asc' }],
   })
 
   // Filtrar apenas partidas de ligas que o usuário tem acesso
@@ -159,7 +158,7 @@ export async function carregarJogosDoDia(
     return {
       id: m.id,
       utcDate: m.utcDate.toISOString(),
-      horaSP: formatHoraSP(m.utcDate),
+      horaSP: m.kickoffTbd ? null : formatHoraSP(m.utcDate),
       status: m.status as MatchItem['status'],
       round: m.round,
       fthg: m.fthg,

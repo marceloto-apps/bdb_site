@@ -65,6 +65,18 @@ export function formatDataCompletaSP(date: Date = new Date()): string {
 }
 
 /**
+ * Formata o dia curto com o dia da semana no fuso de São Paulo (ex: "sáb., 09/01").
+ */
+export function formatDiaSemanaSP(date: Date | string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: FUSO_SP,
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+  }).format(new Date(date))
+}
+
+/**
  * Formata a data como dd/mm/aaaa no fuso de São Paulo.
  */
 export function formatDataSP(date: Date | string): string {

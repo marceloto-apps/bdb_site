@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
-import { LigaCard } from '@/components/ligas/LigaCard'
+import { CatalogoLigas } from '@/components/ligas/CatalogoLigas'
 import { BarChart3 } from 'lucide-react'
 import { auth } from '@/auth'
 import { estadoTemporada } from '@/lib/ligas/estado-temporada'
@@ -65,6 +65,7 @@ export default async function LigasPage() {
         nome: comp.name,
         slug: comp.slug,
         pais: comp.country,
+        codigoPais: comp.countryCode,
         logoUrl: (comp as any).logoUrl ?? null,
         temporada: season ? season.year : 'N/A',
         totalJogos,
@@ -75,7 +76,8 @@ export default async function LigasPage() {
     })
 
   // Ordenar ligas: temporada encerrada por último.
-  // Dentro de cada grupo: ordem por tamanho/relevância (LEAGUE_ORDER_RANK), e empate por nome alfabético.
+  // O catálogo agrupa por região e mantém esta ordem dentro de cada uma.
+  // Entre as abertas e entre as encerradas: ordem por tamanho/relevância (LEAGUE_ORDER_RANK), e empate por nome alfabético.
   ligas.sort((a, b) => {
     const encerradaA = a.estado?.tipo === 'ENCERRADA'
     const encerradaB = b.estado?.tipo === 'ENCERRADA'
@@ -104,11 +106,7 @@ export default async function LigasPage() {
       </div>
       
       {ligas.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {ligas.map(liga => (
-            <LigaCard key={liga.slug} {...liga} />
-          ))}
-        </div>
+        <CatalogoLigas ligas={ligas} />
       ) : (
         <div className="flex flex-col items-center justify-center p-12 text-center border rounded-xl bg-card border-dashed">
           <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground opacity-50" />

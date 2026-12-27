@@ -20,6 +20,7 @@ import {
   Legend
 } from 'recharts'
 import { OddsMercado } from '@/lib/validations/odds-mercado'
+import { dataHoraDoJogo } from '@/lib/utils/horario-jogo'
 
 interface PainelOddsMercadoProps {
   slug: string
@@ -28,10 +29,18 @@ interface PainelOddsMercadoProps {
   onOddsChange: (odds: OddsMercado | null) => void
 }
 
+interface MatchInfo {
+  status?: string
+  utcDate?: string
+  /** A fonte só informou o dia do jogo. */
+  kickoffTbd?: boolean
+  round?: number
+}
+
 interface OddsCacheEntry {
   odds: OddsMercado
   message: string | null
-  apiMatchInfo: { status?: string; utcDate?: string; round?: number } | null
+  apiMatchInfo: MatchInfo | null
 }
 
 export type BookmakerSource = 'bet365' | 'betano' | 'pinnacle' | 'betfair-exchange'
@@ -86,7 +95,7 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
   const [message, setMessage] = useState<string | null>(null)
   
   const [localOdds, setLocalOdds] = useState<OddsMercado>(createEmptyOdds('bet365'))
-  const [apiMatchInfo, setApiMatchInfo] = useState<{ status?: string, utcDate?: string, round?: number } | null>(null)
+  const [apiMatchInfo, setApiMatchInfo] = useState<MatchInfo | null>(null)
   const [rawInputs, setRawInputs] = useState<Record<string, string>>({})
 
   const [selectedChartMarket, setSelectedChartMarket] = useState<string>('1x2')
@@ -152,6 +161,7 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
           const matchInfo = {
             status: json.data.status,
             utcDate: json.data.utcDate,
+            kickoffTbd: json.data.kickoffTbd,
             round: json.data.round
           }
 
@@ -743,7 +753,7 @@ export function PainelOddsMercado({ slug, homeTeamId, awayTeamId, onOddsChange }
                 📡 {BOOKMAKER_LABEL[bookmaker]} ({oddsType === 'opening' ? 'Abertura' : 'Atuais'})
               </Badge>
               <span className="truncate">
-                {apiMatchInfo.utcDate ? new Date(apiMatchInfo.utcDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
+                {apiMatchInfo.utcDate ? dataHoraDoJogo(apiMatchInfo.utcDate, apiMatchInfo.kickoffTbd === true) : ''}
                 {apiMatchInfo.round ? ` · R${apiMatchInfo.round}` : ''}
               </span>
             </div>

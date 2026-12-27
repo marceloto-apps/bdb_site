@@ -4,14 +4,12 @@ import React, { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Swords, Loader2, Calendar } from 'lucide-react'
 import { AvisoSemAgenda } from '@/components/ligas/AvisoSemAgenda'
-import { useProximasPartidas } from '@/lib/hooks/useProximasPartidas'
+import { ListaProximasPartidas } from '@/components/ligas/ListaProximasPartidas'
+import { useProximasPartidas, type PartidaFutura } from '@/lib/hooks/useProximasPartidas'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
-
-import Image from 'next/image'
 
 export interface SeletorConfrontoProps {
   slug: string
@@ -54,7 +52,7 @@ export function SeletorConfronto({
     }
   }
 
-  const handleCliqueFutura = (partida: any) => {
+  const handleCliqueFutura = (partida: PartidaFutura) => {
     setMandanteId(partida.homeTeam.id)
     setVisitanteId(partida.awayTeam.id)
     setFixtureId(partida.id)
@@ -90,41 +88,7 @@ export function SeletorConfronto({
           ) : partidas.length === 0 ? (
             <AvisoSemAgenda estado={estado} />
           ) : (
-            <div className="divide-y">
-              {partidas.map(p => (
-                <button
-                  key={p.id}
-                  onClick={() => handleCliqueFutura(p)}
-                  className={`w-full p-4 flex flex-col hover:bg-muted/50 transition-colors text-left ${fixtureId === p.id ? 'bg-muted border-l-4 border-l-primary' : ''}`}
-                >
-                  <div className="flex justify-between items-center mb-2">
-                    <Badge variant="outline" className="text-[10px] uppercase font-semibold">Rodada {p.round}</Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(p.date).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      {p.homeTeam.logo ? (
-                        <div className="w-5 h-5 relative shrink-0">
-                          <Image src={p.homeTeam.logo} alt={p.homeTeam.name} fill className="object-contain" />
-                        </div>
-                      ) : <div className="w-5 h-5 bg-muted rounded-full shrink-0" />}
-                      <span className="text-sm font-medium truncate">{p.homeTeam.displayName}</span>
-                    </div>
-                    <span className="text-[10px] font-medium text-muted-foreground px-1 uppercase">vs</span>
-                    <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
-                      <span className="text-sm font-medium truncate text-right">{p.awayTeam.displayName}</span>
-                      {p.awayTeam.logo ? (
-                        <div className="w-5 h-5 relative shrink-0">
-                          <Image src={p.awayTeam.logo} alt={p.awayTeam.name} fill className="object-contain" />
-                        </div>
-                      ) : <div className="w-5 h-5 bg-muted rounded-full shrink-0" />}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
+            <ListaProximasPartidas partidas={partidas} selecionada={fixtureId} onSelecionar={handleCliqueFutura} />
           )}
         </CardContent>
       </Card>

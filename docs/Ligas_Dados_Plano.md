@@ -109,7 +109,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 6. Fechamento de temporada — **feita** (§5.6) | ingest + site | ingest marca a temporada encerrada em `Season.endDate`, pelo calendário completo do Flashscore; site mostra "Temporada encerrada" no cartão e na página da liga, troca "Próximas Partidas" por aviso e deixa de oferecer o selo fixo em código | as 31 ligas de ano civil já terminadas (32 com a Copa do Mundo, que não tem cartão) aparecem como encerradas; liga em recesso não | 4 (jogos parados) |
 | 7. Tela do confronto — **feita** (§5.7) | site | limpar o cálculo ao trocar de confronto; gráfico com rótulo do mando, botão "Todos os jogos" e rodada no eixo (D4); texto "null" na sugestão do motor; cancelamento de requisições; estado de erro nas abas | sem números de outro confronto na tela; todos os jogos de cada time visíveis em "Todos os jogos" (17 em 26/12, depois da rodada 17) | — |
 | 8. Temporada nova — **feita** (§5.8 no site, §5.9 no ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
-| 9. Agenda e catálogo — **parte A pronta, falta aprovar e gravar** (§5.10) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
+| 9. Agenda e catálogo — **parte A aprovada, falta gravar na produção** (§5.10); **parte B aprovada, falta publicar** (§5.11) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
 | 10. Escudos e nomes | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
 | 11. VPS | ingest | PM2 no boot; alerta quando o scheduler ficar parado | reinício de teste sem perda | — |
 
@@ -422,3 +422,31 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.15.
 
 **Pendências, conferidas em 26/12/2026, 23:28 UTC:** o Clausura segue com 6 jogos, porque a rodada das 13:20 e o job do Laboratório são de 27/12. O calendário
 do Flashscore continua parado em 25/12, 12:01 UTC; Eliteserien e Bolívia seguem sem `endDate`.
+
+### 5.11 Etapa 9, parte B (26/12/2026, bdb_site; ainda não publicada)
+
+**Ordem obrigatória:** a coluna `matches.kickoffTbd` precisa existir na produção antes de publicar este branch. O Prisma pede a coluna em toda leitura de
+partida, e sem ela as telas de liga dão erro. Isso vale também para as etapas 7 e 8, que ainda não foram publicadas e estão no mesmo branch.
+
+| Ponto | Antes | Depois |
+| --- | --- | --- |
+| Próximas Partidas (seletor de confronto) | "29/01, 12:00", no fuso do aparelho | "29/01, horário a confirmar", sempre em Brasília |
+| Painel de odds | "29/01, 12:00", no fuso do aparelho | igual ao seletor |
+| Jogos do Dia | "12:00", e o jogo sumia ao meio-dia | "Horário a confirmar", o dia inteiro, depois dos jogos com hora |
+| Cartão e página da liga | "Em recesso" a partir das 15:00, se fosse o único jogo aberto | segue em andamento até o fim do dia |
+| Bolão | "12:00" e palpite até as 11:00 | "horário a confirmar" e palpite até a 0h do dia do jogo, na tela e na rota |
+| Próximas Partidas em liga sem rodada | lista vazia | agrupada por data, em dias inteiros, até somar 20 jogos |
+| Catálogo | 88 cartões seguidos, sem busca | busca por liga e país e cinco regiões com atalhos |
+
+- **Regra da hora** em `lib/utils/horario-jogo.ts`: `dataHoraDoJogo` escreve e `aindaPorJogar` filtra. Jogo real às 12:00 de Brasília (sem a marca) mostra a
+  hora e sai da lista quando começa. Quando a rotina tira a marca, a hora aparece sem mudar nada no site.
+- **Bolão** (`lib/bolao/fechamento.ts`): sem hora, o jogo pode começar a qualquer momento do dia, por isso o palpite fecha antes. Hoje nenhum bolão tem jogo futuro.
+- **Próximas Partidas** (`lib/ligas/proximas-partidas.ts`): se a liga tem algum jogo futuro com rodada, vale a regra de antes, e o jogo sem rodada continua fora.
+  Em 26/12 as 34 ligas com agenda têm rodada em todos os jogos; o caso sem rodada foi provado só com dados de teste.
+- **Agrupamento por região** (`lib/ligas/catalogo.ts`): América do Sul, Europa, América do Norte e Central, Ásia e Oceania, África. Por país seriam 56 grupos,
+  32 deles com uma liga só; por estado da temporada, a liga mudaria de lugar na virada. A ordem anterior vale dentro de cada região, com as encerradas no fim.
+  País novo cai em "Outras ligas" até o código entrar na lista.
+- **Selo do cartão:** "Temporada encerrada" saía cortado em telas de 1366 px; agora quebra a linha.
+- **Sem mudança:** backtest e gráfico de evolução só mostram jogo encerrado, e o fechamento tira a marca. A projeção usa a data só para o peso dos jogos.
+
+**Conferência:** 617 testes, tipos e build. Telas abertas no navegador em 1366 px e 360 px, com o aparelho no fuso de Tóquio e as 88 ligas reais num banco local.

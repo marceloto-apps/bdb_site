@@ -46,7 +46,7 @@ export function useProximasPartidas(slug: string, rodadas: number = 2): UseProxi
       const json = await res.json()
       
       if (!res.ok) {
-        throw new Error(json.error || json.message || 'Erro ao buscar próximas partidas')
+        throw new Error(json.message || json.error || 'Erro ao buscar próximas partidas')
       }
       
       setPartidas(json.data.partidas)

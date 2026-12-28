@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { auth } from "@/auth"
 import { oddsMercadoQuerySchema } from "@/lib/validations/odds-mercado"
 import { filtroDeFonte } from "@/lib/odds/sources"
 import { TEMPORADA_CORRENTE } from "@/lib/ligas/temporada-corrente"
@@ -9,6 +10,26 @@ export async function GET(
   { params }: { params: { slug: string } }
 ) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "UNAUTHORIZED", message: "Autenticação necessária" },
+        { status: 401 }
+      )
+    }
+
+    const { slug } = params
+
+    const { isLeagueAccessible } = await import("@/lib/auth/free-leagues")
+    const { hasVipAccess } = await import("@/lib/auth/check-access")
+    const hasAccess = await hasVipAccess(session.user.id)
+    if (!isLeagueAccessible(slug, hasAccess)) {
+      return NextResponse.json(
+        { error: "FORBIDDEN", message: "Acesso VIP necessário." },
+        { status: 403 }
+      )
+    }
+
     const searchParams = Object.fromEntries(req.nextUrl.searchParams)
     const result = oddsMercadoQuerySchema.safeParse(searchParams)
 
@@ -35,7 +56,7 @@ export async function GET(
 
     // 2. Buscar a temporada atual da liga
     const competition = await prisma.competition.findUnique({
-      where: { slug: params.slug },
+      where: { slug },
       include: {
         seasons: TEMPORADA_CORRENTE,
       },

@@ -69,7 +69,7 @@ type Jogo = { casa: string; fora: string; rodada: number }
 /** Jogos encerrados com estatística, odds e um jogador em campo. `gols` muda os números de cada temporada. */
 async function disputar(seasonId: string, inicio: string, jogos: Jogo[], gols: number) {
   const lote = sequencia++
-  const market = await prisma.market.findFirstOrThrow(), bookmaker = await prisma.bookmaker.findFirstOrThrow()
+  const market = await prisma.market.findFirstOrThrow({ where: { key: 'match_odds' } }), bookmaker = await prisma.bookmaker.findFirstOrThrow({ where: { slug: 'bet365' } })
   const player = await prisma.player.findFirstOrThrow({ where: { externalId: `${PREFIXO}p` } })
   await prisma.match.createMany({
     data: jogos.map((j, i) => ({
@@ -277,7 +277,7 @@ describe('escolhas que valem para todas as rotas', () => {
     const jogo = await prisma.match.create({
       data: { externalId: `${PREFIXO}sem-hora`, seasonId: (await temporada(c.id, '2027')).id, homeTeamId: ids[0], awayTeamId: ids[1], utcDate: new Date('2027-01-29T15:00:00Z'), kickoffTbd: true },
     })
-    const casa = await prisma.bookmaker.findFirstOrThrow({ where: { slug: 'bet365' } }), mercado = await prisma.market.findFirstOrThrow()
+    const casa = await prisma.bookmaker.findFirstOrThrow({ where: { slug: 'bet365' } }), mercado = await prisma.market.findFirstOrThrow({ where: { key: 'match_odds' } })
     await prisma.matchOdds.create({ data: { matchId: jogo.id, bookmakerId: casa.id, marketId: mercado.id, selection: 'home', odds: 2 } })
     const qs = `homeTeamId=${ids[0]}&awayTeamId=${ids[1]}&bookmaker=bet365&oddsType=current`
     const r = await oddsMercado(new NextRequest(`http://localhost/api?${qs}`), { params: { slug: 'liga-sem-hora' } })

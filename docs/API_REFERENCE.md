@@ -3,6 +3,7 @@
 Base URL: `https://bigdatabet.com.br/api` (produção) ou `http://localhost:3000/api` (dev)
 
 Todas as rotas exigem autenticação via cookie de sessão NextAuth.js.
+As rotas de `/api/ligas/[slug]` respondem 403 quando a liga é VIP e o usuário não tem acesso (`lib/auth/free-leagues.ts`).
 
 ---
 

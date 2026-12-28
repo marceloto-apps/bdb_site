@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { auth } from '@/auth'
 import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 import { recortarProximas } from '@/lib/ligas/proximas-partidas'
 import { aindaPorJogar } from '@/lib/utils/horario-jogo'
@@ -15,9 +16,27 @@ export async function GET(
   { params }: { params: { slug: string } }
 ) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: 'UNAUTHORIZED', message: 'Autenticação necessária' },
+        { status: 401 }
+      )
+    }
+
     const { slug } = params
     if (!slug) {
       return NextResponse.json({ error: 'Slug da liga é obrigatório' }, { status: 400 })
+    }
+
+    const { isLeagueAccessible } = await import('@/lib/auth/free-leagues')
+    const { hasVipAccess } = await import('@/lib/auth/check-access')
+    const hasAccess = await hasVipAccess(session.user.id)
+    if (!isLeagueAccessible(slug, hasAccess)) {
+      return NextResponse.json(
+        { error: 'FORBIDDEN', message: 'Acesso VIP necessário.' },
+        { status: 403 }
+      )
     }
 
     const { searchParams } = new URL(req.url)

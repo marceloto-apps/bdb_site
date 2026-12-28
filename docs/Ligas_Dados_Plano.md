@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** O §1 é a fotografia de antes delas.
+> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15), que aguarda publicação. O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -491,8 +491,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
 - **Cobertura, gravada em 27/12/2026:** 76 de 89 ligas completas. Faltam 20 times em 13 ligas: NPL New South Wales 5, NPL Victoria 3, Super League
   da Malásia 2 e 1 em cada uma destas: Bolívia, China, Bélgica (1ª e 2ª), Irlanda (2ª), Peru, Chipre, Emirados, Vietnã e Brasileirão B (Athletic).
 - **Conferência:** 627 testes, tipos e build; telas abertas em 1366 e 360 px, num banco local com cópia de jogos reais e as imagens das fontes.
-- **Achado, não corrigido:** `partidas/proximas`, `odds-mercado` e `odds-mercado/historico` não conferem o acesso à liga. Sem efeito enquanto
-  `TEMPORARY_ALL_LEAGUES_FREE` estiver ligado; corrigir antes de desligá-lo.
+- **Achado, corrigido em 28/12/2026 (§5.15):** `partidas/proximas`, `odds-mercado` e `odds-mercado/historico` não conferiam o acesso à liga.
 - **Publicação:** em 27/12/2026, 20:06 UTC, a `main` recebeu o branch (`87ef417`), com as etapas 7 a 10. Versão anterior, para voltar pela Vercel: `d8f18bd`.
   Páginas públicas e bloqueio de login conferidos no ar; as telas com login, pendentes de conferência.
 
@@ -513,3 +512,24 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.17. O site não muda.
 - **Reinício de teste (28/12/2026):** a coleta voltou sozinha em 1 min, com os 9 horários, nenhum job preso e a rodada seguinte concluída. Nenhuma rodada perdida.
 - **Não ensaiado:** o aviso com a VPS desligada por mais de 15 min. Para o monitor é o mesmo caso da coleta parada: falta de sinal.
 - **Fora, por decisão do usuário:** restringir as permissões do arquivo de configuração.
+
+### 5.15 Acesso às rotas de liga (28/12/2026, bdb_site; aguarda aprovação para publicar)
+
+`partidas/proximas`, `odds-mercado` e `odds-mercado/historico` passam a usar a mesma regra das outras sete rotas de `/api/ligas/[slug]`.
+
+| Com a liberação temporária desligada | Antes | Depois |
+| --- | --- | --- |
+| Liga FREE, usuário sem plano | dados | dados |
+| Liga VIP, com acesso (VIP Básico, VIP Pro ou vitalício) | dados | dados |
+| Liga VIP, sem acesso | **dados** | 403, "Acesso VIP necessário." |
+
+- **Hoje nada muda para o usuário:** `TEMPORARY_ALL_LEAGUES_FREE` continua ligado, e com ele toda liga abre para quem tem login.
+- **Sem login:** o middleware já barrava as três; agora a própria rota também responde 401.
+- **Outras rotas:** nenhuma outra tem a falha. As sete restantes de liga, a página da liga e Jogos do Dia já conferem; backtest e Laboratório exigem o
+  VIP Pro ou o acesso vitalício. `backtest/options` só pede login, mas devolve apenas nomes de liga, temporadas e datas.
+- **Mensagem:** a lista de Próximas Partidas mostraria o código "FORBIDDEN"; agora mostra o texto da rota.
+- **Testes:** `tests/ligas/acesso-rotas.test.ts`, 59 casos, com a liberação ligada e desligada. Uma rota nova na pasta entra na conferência sozinha.
+- **Conferência:** 685 de 686 testes, tipos e build. O que falha é `temporada-nova.test.ts` ("com 14 rodadas disputadas"), e falha igual sem esta mudança: jogos com a
+  mesma data e hora saem do banco em ordem variável, porque a página da liga ordena só por data. Não corrigido.
+- **Achado, não corrigido:** em erro interno, `odds-mercado` devolve ao navegador o detalhe técnico do erro (`stack`).
+- **Pendente:** conferência no ar das telas com login publicadas em 27/12/2026, pelo usuário, com roteiro entregue em 28/12/2026.

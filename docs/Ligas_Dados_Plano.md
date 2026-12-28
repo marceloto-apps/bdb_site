@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15), que aguarda publicação. O §1 é a fotografia de antes delas.
+> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15), publicado em 28/12. O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -513,7 +513,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.17. O site não muda.
 - **Não ensaiado:** o aviso com a VPS desligada por mais de 15 min. Para o monitor é o mesmo caso da coleta parada: falta de sinal.
 - **Fora, por decisão do usuário:** restringir as permissões do arquivo de configuração.
 
-### 5.15 Acesso às rotas de liga (28/12/2026, bdb_site; aguarda aprovação para publicar)
+### 5.15 Acesso às rotas de liga (28/12/2026, bdb_site; publicado)
 
 `partidas/proximas`, `odds-mercado` e `odds-mercado/historico` passam a usar a mesma regra das outras sete rotas de `/api/ligas/[slug]`.
 
@@ -532,4 +532,5 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.17. O site não muda.
 - **Conferência:** 685 de 686 testes, tipos e build. O que falha é `temporada-nova.test.ts` ("com 14 rodadas disputadas"), e falha igual sem esta mudança: jogos com a
   mesma data e hora saem do banco em ordem variável, porque a página da liga ordena só por data. Não corrigido.
 - **Achado, não corrigido:** em erro interno, `odds-mercado` devolve ao navegador o detalhe técnico do erro (`stack`).
-- **Pendente:** conferência no ar das telas com login publicadas em 27/12/2026, pelo usuário, com roteiro entregue em 28/12/2026.
+- **Publicação:** commit `2a6d0f8` na `main`, no ar em 28/12/2026 às 23:30 UTC.
+- **Pendente:** conferência no ar das telas com login publicadas em 27/12/2026, pelo usuário, com roteiro entregue em 28/12/2026; Próximas Partidas e a aba Odds / Profit entram nela por usarem as rotas alteradas.

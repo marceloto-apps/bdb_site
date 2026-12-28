@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 27/12/2026: etapas 1 a 6 feitas (§5) e publicadas; etapas 7 a 10 feitas, com a rotina (ingest) na VPS e o site publicado em 27/12; a 11 não começou.** O §1 é a fotografia de antes delas.
+> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -111,7 +111,7 @@ O foco é recuperar a transição TheStatsAPI → FutOdds (etapas 1 a 5). "Repo"
 | 8. Temporada nova — **feita** (§5.8 no site, §5.9 no ingest) | site + ingest | lista de times pelos jogos da temporada, disputados ou na agenda (o "elenco" não existe: `TeamSeason` está vazia); só descritivo até haver amostra (D6); exceção Liga MX: Clausura usa o Apertura anterior como base, e vice-versa; estado "Início em dd/mm" | liga virada abre com times e agenda no primeiro dia; nenhuma conta mistura temporadas fora da exceção | 6 |
 | 9. Agenda e catálogo — **parte A na produção e na VPS** (§5.10); **parte B publicada** (§5.11) | ingest + site | marca de "hora não informada" nos jogos do Flashscore; "Próximas Partidas" sem exigir rodada; busca e agrupamento no catálogo | nenhum 12:00 falso; busca funcionando | 6 |
 | 10. Escudos e nomes — **parte A na produção e na VPS** (§5.12); **parte B publicada** (§5.13) | ingest + site | escudos da FutOdds em `teams.logoUrl`; logo de competição; revisão dos 266 nomes; selo FREE/VIP por uma fonte só | escudos nas telas de liga e Jogos do Dia | — |
-| 11. VPS — **parte A pronta, nada aplicado na VPS** (§5.14) | ingest | PM2 no boot; alerta quando a coleta parar, com a VPS no ar ou não | reinício de teste sem perda; aviso recebido com o processo parado e com a VPS fora do ar | — |
+| 11. VPS — **feita, na VPS desde 28/12/2026** (§5.14) | ingest | PM2 no boot; alerta quando a coleta parar, com a VPS no ar ou não | reinício de teste sem perda; aviso recebido com o processo parado e com a VPS fora do ar | — |
 
 Fora deste plano, para depois: estudo do que a FutOdds oferece para jogador (D3) e fonte de xG para as 31
 ligas sem cobertura (D2).
@@ -496,17 +496,20 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
 - **Publicação:** em 27/12/2026, 20:06 UTC, a `main` recebeu o branch (`87ef417`), com as etapas 7 a 10. Versão anterior, para voltar pela Vercel: `d8f18bd`.
   Páginas públicas e bloqueio de login conferidos no ar; as telas com login, pendentes de conferência.
 
-### 5.14 Etapa 11, parte A (27/12/2026, bdb_ingest; nada aplicado na VPS)
+### 5.14 Etapa 11 (27 e 28/12/2026, bdb_ingest; na VPS desde 28/12/2026)
 
 Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.17. O site não muda.
 
-| | Hoje na VPS | Com a etapa aplicada |
+| | Antes | Agora |
 | --- | --- | --- |
 | Reinício da VPS | a coleta não volta | volta sozinha, e insiste se a rede ou o banco demorarem |
 | Job cortado pelo reinício | podia travar as rodadas seguintes por até 2 h | é fechado na subida |
 | Coleta parada | nenhum aviso (17/10 a 25/12/2026) | aviso no Telegram em ~15 min se o processo ou a VPS parar, e em até 80 min se ele estiver no ar sem concluir jobs |
 | Volta | nenhum aviso | um aviso, com a duração da parada |
 
-- **Alerta:** um serviço externo que recebe um sinal a cada 5 min (autorizado em 27/12/2026). O código fica desligado até a conta existir e o endereço entrar na VPS.
+- **Alerta:** um serviço externo que recebe um sinal a cada 5 min (autorizado em 27/12/2026).
 - **Conferência:** 464 testes, tipos e build.
-- **Falta (parte B):** PM2 no boot, permissões e rotação de logs, deploy, teste do alerta e reinício de teste.
+- **Teste do alerta (28/12/2026):** com a coleta parada de propósito, o aviso chegou ~15 min depois do último sinal; na volta, chegou o segundo aviso, com a duração.
+- **Reinício de teste (28/12/2026):** a coleta voltou sozinha em 1 min, com os 9 horários, nenhum job preso e a rodada seguinte concluída. Nenhuma rodada perdida.
+- **Não ensaiado:** o aviso com a VPS desligada por mais de 15 min. Para o monitor é o mesmo caso da coleta parada: falta de sinal.
+- **Fora, por decisão do usuário:** restringir as permissões do arquivo de configuração.

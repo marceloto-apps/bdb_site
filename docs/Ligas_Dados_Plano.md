@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15), publicado em 28/12, e os logos das ligas (§5.16), que aguardam publicação. O §1 é a fotografia de antes delas.
+> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15) e os logos das ligas (§5.16), publicados em 28/12. O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -536,7 +536,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.17. O site não muda.
 - **Conferido no ar pelo usuário em 28/12/2026:** lista de ligas, Premier League (com Próximas Partidas e Odds / Profit), Liga MX, UAE Pro League,
   Brasileirão A e celular. **Pendente:** Jogos do Dia, em 29/12.
 
-### 5.16 Logos das ligas (28/12/2026, bdb_site; aguarda aprovação para publicar)
+### 5.16 Logos das ligas (28/12/2026, bdb_site; publicado)
 
 Pedido do usuário em 28/12/2026. Muda a decisão de 27/12 de não ter logo de liga, mas continua sem coluna no banco.
 
@@ -554,4 +554,5 @@ Pedido do usuário em 28/12/2026. Muda a decisão de 27/12 de não ter logo de l
   NB I e OBOS-Ligaen, cujos logos das duas fontes eram antigos ou ilegíveis.
 - **NB I:** a marca é a do patrocinador porque é esse o nome da liga nesta temporada (confirmado pelo usuário em 28/12/2026).
 - **Trocar um logo** é substituir o arquivo.
+- **Publicação:** commit `9685ef4` na `main`, em 28/12/2026.
 - **Conferência:** as 89 imagens vistas uma a uma nos dois tamanhos; 690 de 691 testes (a falha é a da §5.15), tipos e build.

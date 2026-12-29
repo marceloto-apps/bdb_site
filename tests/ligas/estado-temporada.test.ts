@@ -39,7 +39,7 @@ describe('estadoTemporada', () => {
 describe('telas', () => {
   const aviso = (estado: EstadoTemporada) => renderToStaticMarkup(createElement(AvisoSemAgenda, { estado }))
   const cartao = (estado: EstadoTemporada) => renderToStaticMarkup(createElement(LigaCard, {
-    nome: 'Liga', slug: 'liga', pais: null, logoUrl: null, temporada: '2026', totalJogos: 10, tier: 'FREE', disponivel: true, estado,
+    nome: 'Liga', slug: 'liga', pais: null, temporada: '2026', totalJogos: 10, tier: 'FREE', disponivel: true, estado,
   }))
   const seletor = (estado: EstadoTemporada) => renderToStaticMarkup(createElement(SeletorConfronto, {
     slug: 'liga', estado, times: [], onConfrontoDefinido: () => {}, onCalcular: () => {}, isCalculando: false,

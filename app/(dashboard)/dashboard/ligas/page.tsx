@@ -65,7 +65,6 @@ export default async function LigasPage() {
         slug: comp.slug,
         pais: comp.country,
         codigoPais: comp.countryCode,
-        logoUrl: (comp as any).logoUrl ?? null,
         temporada: season ? season.year : 'N/A',
         totalJogos,
         tier: seloDaLiga(comp.slug),

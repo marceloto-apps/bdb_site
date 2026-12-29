@@ -1,9 +1,9 @@
 import React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Trophy, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
+import { LogoLiga } from '@/components/ligas/LogoLiga'
 import { SeloTemporada } from '@/components/ligas/SeloTemporada'
 import type { SeloLiga } from '@/lib/auth/free-leagues'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
@@ -12,7 +12,6 @@ export interface LigaCardProps {
   nome: string
   slug: string
   pais: string | null
-  logoUrl: string | null
   temporada: string
   totalJogos: number
   tier: SeloLiga
@@ -21,20 +20,12 @@ export interface LigaCardProps {
   estado: EstadoTemporada | null
 }
 
-export function LigaCard({ nome, slug, pais, logoUrl, temporada, totalJogos, tier, disponivel, estado }: LigaCardProps) {
+export function LigaCard({ nome, slug, pais, temporada, totalJogos, tier, disponivel, estado }: LigaCardProps) {
   const content = (
     <Card className="relative overflow-hidden group transition-all duration-200 hover:scale-[1.02] hover:border-primary cursor-pointer h-full">
       <CardContent className="p-6 flex flex-col h-full justify-between gap-4">
         <div className="flex justify-between items-start">
-          <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center shrink-0 border overflow-hidden">
-            {logoUrl ? (
-              <div className="w-12 h-12 relative">
-                <Image src={logoUrl} alt={`Logo ${nome}`} fill className="object-cover" />
-              </div>
-            ) : (
-              <Trophy className="w-6 h-6 text-muted-foreground" />
-            )}
-          </div>
+          <LogoLiga slug={slug} tamanho={56} />
           <Badge 
             variant={tier === 'FREE' ? 'default' : 'secondary'} 
             className={tier === 'FREE' ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-yellow-500/20 text-yellow-600 border-yellow-500/50'}

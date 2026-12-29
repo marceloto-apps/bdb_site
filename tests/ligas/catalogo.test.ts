@@ -8,7 +8,7 @@ import { agruparPorRegiao, filtrarLigas, OUTRAS, regiaoDoPais } from '@/lib/liga
 const andamento = { tipo: 'EM_ANDAMENTO', rotulo: 'Em andamento' } as const
 const encerrada = { tipo: 'ENCERRADA', rotulo: 'Temporada encerrada', ultimoJogo: '03/12/2026' } as const
 const liga = (nome: string, pais: string, codigoPais: string | null, extra: Partial<LigaDoCatalogo> = {}): LigaDoCatalogo => ({
-  nome, slug: `${nome}-${pais}`, pais, codigoPais, logoUrl: null, temporada: '26/27', totalJogos: 1, tier: 'VIP', disponivel: true, estado: andamento, ...extra,
+  nome, slug: `${nome}-${pais}`, pais, codigoPais, temporada: '26/27', totalJogos: 1, tier: 'VIP', disponivel: true, estado: andamento, ...extra,
 })
 /** Na ordem em que a página entrega: abertas, depois encerradas. */
 const LIGAS = [

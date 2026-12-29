@@ -9,7 +9,7 @@ import { SeloTemporada } from '@/components/ligas/SeloTemporada'
 import { AvisoBaseNumeros } from '@/components/ligas/AvisoBaseNumeros'
 import type { EstadoTemporada } from '@/lib/ligas/estado-temporada'
 import type { BaseTorneio } from '@/lib/ligas/base-numeros'
-import Image from 'next/image'
+import { LogoLiga } from '@/components/ligas/LogoLiga'
 import { SeletorModelo } from '@/components/ligas/SeletorModelo'
 import { SeletorLambda } from '@/components/ligas/SeletorLambda'
 import { PainelMedias } from '@/components/ligas/PainelMedias'
@@ -59,7 +59,7 @@ interface EstatisticasState {
 }
 
 interface DashboardLigaClientProps {
-  liga: { id: string; name: string; slug: string; country: string | null; logoUrl: string | null; temporada: string }
+  liga: { id: string; name: string; slug: string; country: string | null; temporada: string }
   estado: EstadoTemporada
   times: TimeOption[]
   mediasLiga: { muH: number; muA: number; varH: number; varA: number; totalJogos: number } | null
@@ -359,11 +359,7 @@ export function DashboardLigaClient({
           </Link>
         </Button>
 
-        {liga.logoUrl && (
-          <div className="w-12 h-12 bg-white rounded-md flex items-center justify-center overflow-hidden border relative">
-            <Image src={liga.logoUrl} alt={liga.name} fill className="object-cover" />
-          </div>
-        )}
+        <LogoLiga slug={liga.slug} />
         <div>
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-2xl font-display font-bold">{liga.name}</h1>

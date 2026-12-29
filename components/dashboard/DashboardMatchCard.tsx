@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Escudo } from '@/components/times/Escudo'
-import { Trophy, ChevronRight, Activity, Clock } from 'lucide-react'
+import { LogoLiga } from '@/components/ligas/LogoLiga'
+import { ChevronRight, Activity, Clock } from 'lucide-react'
 import type { MatchItem } from '@/lib/dashboard/jogos-do-dia'
 
 interface DashboardMatchCardProps {
@@ -22,7 +23,7 @@ export function DashboardMatchCard({ match }: DashboardMatchCardProps) {
       {/* Header do Card: Liga, Rodada e Selo */}
       <div className="flex items-center justify-between text-xs pb-2 border-b border-border/50">
         <div className="flex items-center gap-1.5 overflow-hidden">
-          <Trophy className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <LogoLiga slug={competition.slug} tamanho={22} />
           <span className="font-semibold text-text-secondary truncate">
             {competition.name}
           </span>

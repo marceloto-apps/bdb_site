@@ -2,7 +2,7 @@
 
 > Levantado em 26/12/2026, com leitura do código dos dois repositórios e consultas somente leitura ao
 > banco. Uma etapa por chat. Cada etapa termina com relatório, aprovação e o prompt da seguinte.
-> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15), publicado em 28/12. O §1 é a fotografia de antes delas.
+> **Situação em 28/12/2026: as 11 etapas estão feitas (§5), com a rotina (ingest) na VPS e o site publicado em 27/12.** Depois delas, o acesso às rotas de liga (§5.15), publicado em 28/12, e os logos das ligas (§5.16), que aguardam publicação. O §1 é a fotografia de antes delas.
 > Contexto da ingestão: `bdb_ingest/docs/FUTODDS.md` (§7 regras, §10 etapas já feitas).
 
 ## 1. Diagnóstico
@@ -481,7 +481,7 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.16.
 | Jogos do Dia, Próximas Partidas e bolão | cada tela com o seu código de imagem; endereço quebrado deixava um buraco em Jogos do Dia e Próximas Partidas | o mesmo componente em todas; sem imagem ou com endereço quebrado, as iniciais do time |
 | Jogadores | sem escudo | escudo no cabeçalho de cada time |
 | Bolão a 360 px | nome comprido empurrava o time para fora do cartão | escudo acima do nome, nada fora do cartão |
-| Cartão da liga | troféu | troféu: sem coluna de logo de competição (decisão de 27/12/2026) |
+| Cartão da liga | troféu | troféu: sem coluna de logo de competição (decisão de 27/12/2026; logo em arquivo desde a §5.16) |
 | Selo FREE/VIP | lido do código, com o banco dizendo outra coisa (87 FREE e 2 VIP) | lido do código, numa função só (`seloDaLiga`), com teste |
 
 - **Componente:** `components/times/Escudo.tsx`. Fundo branco, para os escudos escuros aparecerem no tema escuro. Time sem imagem
@@ -533,4 +533,25 @@ Detalhe em `bdb_ingest/docs/FUTODDS.md` §10.17. O site não muda.
   mesma data e hora saem do banco em ordem variável, porque a página da liga ordena só por data. Não corrigido.
 - **Achado, não corrigido:** em erro interno, `odds-mercado` devolve ao navegador o detalhe técnico do erro (`stack`).
 - **Publicação:** commit `2a6d0f8` na `main`, no ar em 28/12/2026 às 23:30 UTC.
-- **Pendente:** conferência no ar das telas com login publicadas em 27/12/2026, pelo usuário, com roteiro entregue em 28/12/2026; Próximas Partidas e a aba Odds / Profit entram nela por usarem as rotas alteradas.
+- **Conferido no ar pelo usuário em 28/12/2026:** lista de ligas, Premier League (com Próximas Partidas e Odds / Profit), Liga MX, UAE Pro League,
+  Brasileirão A e celular. **Pendente:** Jogos do Dia, em 29/12.
+
+### 5.16 Logos das ligas (28/12/2026, bdb_site; aguarda aprovação para publicar)
+
+Pedido do usuário em 28/12/2026. Muda a decisão de 27/12 de não ter logo de liga, mas continua sem coluna no banco.
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Cartão da liga, no catálogo | troféu em todas | logo nas 89 |
+| Cabeçalho da página da liga | nada | logo |
+| Jogos do Dia | troféu | logo pequeno, ao lado do nome da liga |
+
+- **Onde ficam:** arquivos do site, em `public/images/ligas/<slug>.png` (89 arquivos, 400 KB, 112 px). A lista está em `lib/ligas/logos.ts` e a exibição em
+  `components/ligas/LogoLiga.tsx`. Liga nova sem arquivo mostra o troféu. O teste falha se a lista e a pasta divergirem.
+- **Fundo:** claro, menos em 10 logos brancos, que aparecem em fundo escuro.
+- **Fontes:** 365Scores em 78. API-Football em 7: as duas NPL (sem vínculo no 365Scores; é o logo da federação estadual), 1. Lig da Turquia
+  (o 365Scores traz o da Süper Lig), Premier League, HNL, K League 2 e Super League da Malásia. Enviadas pelo usuário, 4: Liga Nike, UAE Pro League,
+  NB I e OBOS-Ligaen, cujos logos das duas fontes eram antigos ou ilegíveis.
+- **NB I:** a marca é a do patrocinador porque é esse o nome da liga nesta temporada (confirmado pelo usuário em 28/12/2026).
+- **Trocar um logo** é substituir o arquivo.
+- **Conferência:** as 89 imagens vistas uma a uma nos dois tamanhos; 690 de 691 testes (a falha é a da §5.15), tipos e build.

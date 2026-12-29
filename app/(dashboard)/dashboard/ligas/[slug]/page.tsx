@@ -137,7 +137,6 @@ export default async function LigaDashboardPage({ params }: { params: { slug: st
     name: liga.name,
     slug: liga.slug,
     country: liga.country,
-    logoUrl: (liga as any).logoUrl ?? null,
     temporada: activeSeason.year
   }
 

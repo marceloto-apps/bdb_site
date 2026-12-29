@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/auth'
+import { logoDaLiga } from '@/lib/ligas/logos'
 import { calcularMediasLiga } from '@/lib/analytics'
 import { TEMPORADA_CORRENTE } from '@/lib/ligas/temporada-corrente'
 import { buscarTimesDaTemporada } from '@/lib/ligas/times-temporada'
@@ -89,7 +90,7 @@ export async function GET(
         name: competition.name,
         slug: competition.slug,
         country: competition.country,
-        logoUrl: (competition as any).logoUrl,
+        logoUrl: logoDaLiga(competition.slug)?.url ?? null,
         temporada: {
           id: activeSeason.id,
           year: activeSeason.year,

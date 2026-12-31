@@ -154,12 +154,9 @@ export function DashboardSidebarContent({ userRole, onLinkClick }: DashboardSide
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild isActive={pathname === '/dashboard/metodos'} tooltip="Métodos">
-              <Link href="/dashboard/metodos" className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-2">
-                  <Calculator />
-                  <span>Métodos</span>
-                </div>
-                <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full whitespace-nowrap">Em breve</span>
+              <Link href="/dashboard/metodos">
+                <Calculator />
+                <span>Métodos</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
